@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synapse — Команда разработчиков</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   SYNAPSE DESIGN SYSTEM
+═══════════════════════════════════════════════════ */
+:root {
+  --bg: #070b14;
+  --bg2: #0d1220;
+  --card: #111827;
+  --border: #1a2540;
+  --border2: #243050;
+  --green: #22c55e;
+  --green2: #16a34a;
+  --green-glow: rgba(34,197,94,0.15);
+  --blue: #3b82f6;
+  --text: #e2e8f0;
+  --text2: #64748b;
+  --text3: #94a3b8;
+  /* Light theme tokens */
+  --light-bg: #f4f7fb;
+  --light-bg2: #e9eef5;
+  --light-card: #ffffff;
+  --light-border: #dce4ee;
+  --light-text: #0f1b2d;
+  --light-text2: #5b6b80;
+  --light-text3: #36495f;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════════════
+   ANIMATED BACKGROUNDS
+═══════════════════════════════════════════════════ */
+#bgCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+.dark-bg-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--bg);
+  transition: opacity 0.4s ease;
+}
+.dark-bg-layer::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridPulse 8s ease-in-out infinite;
+}
+@keyframes gridPulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+
+.bg-orb { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+.bg-orb1 { width:700px; height:700px; background: radial-gradient(circle, rgba(34,197,94,0.07) 0%, transparent 65%); top:-200px; left:-150px; animation: orb1Float 12s ease-in-out infinite; }
+.bg-orb2 { width:500px; height:500px; background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 65%); bottom:0; right:-100px; animation: orb2Float 15s ease-in-out infinite; }
+.bg-orb3 { width:350px; height:350px; background: radial-gradient(circle, rgba(34,197,94,0.04) 0%, transparent 65%); top:40%; left:50%; animation: orb3Float 18s ease-in-out infinite; }
+@keyframes orb1Float { 0%,100%{transform:translate(0,0) scale(1);} 33%{transform:translate(40px,-30px) scale(1.05);} 66%{transform:translate(-20px,20px) scale(0.95);} }
+@keyframes orb2Float { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-50px,-40px) scale(1.08);} }
+@keyframes orb3Float { 0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0.6;} 50%{transform:translate(-50%,-50%) scale(1.3);opacity:1;} }
+
+.scan-line {
+  position: fixed; left:0; right:0; height:1px; z-index:0; pointer-events:none;
+  background: linear-gradient(90deg, transparent 0%, rgba(34,197,94,0.15) 30%, rgba(34,197,94,0.4) 50%, rgba(34,197,94,0.15) 70%, transparent 100%);
+  animation: scanMove 8s linear infinite;
+  box-shadow: 0 0 12px rgba(34,197,94,0.2);
+}
+@keyframes scanMove { 0%{top:-2px;opacity:0;} 5%{opacity:1;} 95%{opacity:1;} 100%{top:100vh;opacity:0;} }
+
+/* ═══════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════ */
+.header {
+  position: sticky; top:0; z-index:100;
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 0 32px; height: 64px;
+  background: rgba(7,11,20,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
+.header.light-head {
+  background: rgba(244,247,251,0.85);
+  border-bottom: 1px solid var(--light-border);
+}
+.logo { display:flex; align-items:center; gap:10px; text-decoration:none; cursor:pointer; }
+.logo-hex { width:34px; height:34px; display:flex; align-items:center; justify-content:center; }
+.logo-hex svg { width:34px; height:34px; animation: hexSpin 14s linear infinite; }
+@keyframes hexSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.logo-text { font-family:'Syne',sans-serif; font-weight:800; font-size:18px; letter-spacing:4px; color: var(--text); transition: color 0.5s ease; }
+.header.light-head .logo-text { color: var(--light-text); }
+.header-right { display:flex; align-items:center; gap:16px; }
+.header-badge {
+  background: var(--green-glow); border:1px solid rgba(34,197,94,0.3);
+  color: var(--green); font-size:11px; font-weight:500;
+  padding:4px 12px; border-radius:100px; letter-spacing:0.5px;
+}
+.nav-link {
+  color: var(--text2); font-size:14px; text-decoration:none;
+  transition: color 0.2s; cursor:pointer; background:none; border:none;
+  font-family:'DM Sans',sans-serif;
+}
+.nav-link:hover { color: var(--text); }
+.header.light-head .nav-link { color: var(--light-text2); }
+.header.light-head .nav-link:hover { color: var(--light-text); }
+
+/* ═══════════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════════ */
+.hero {
+  position: relative; z-index:1;
+  text-align:center;
+  padding: 90px 20px 60px;
+  min-height: 78vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.hero-logo-wrap {
+  display:flex; align-items:center; justify-content:center; gap:24px;
+  margin-bottom: 36px;
+}
+.hero-hex {
+  width: 96px; height: 96px;
+  filter: drop-shadow(0 0 24px rgba(34,197,94,0.25));
+}
+.hero-hex svg { width:100%; height:100%; animation: hexSpinBig 18s linear infinite; }
+@keyframes hexSpinBig { from { transform: rotate(0deg);} to { transform: rotate(360deg);} }
+.hero-brand {
+  font-family:'Syne',sans-serif; font-weight:800;
+  font-size: clamp(44px, 8vw, 92px);
+  letter-spacing: 4px;
+  background: linear-gradient(135deg,#e2e8f0 0%,#94a3b8 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.hero-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  background: var(--green-glow); border:1px solid rgba(34,197,94,0.25);
+  color: var(--green); font-size:12px; font-weight:500; letter-spacing:1.5px;
+  padding:6px 16px; border-radius:100px; margin-bottom:28px; text-transform:uppercase;
+}
+.hero-eyebrow::before { content:''; width:6px; height:6px; background:var(--green); border-radius:50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+.hero-slogan {
+  font-family:'Syne',sans-serif; font-weight:800;
+  font-size: clamp(26px, 4.5vw, 48px); line-height:1.15;
+  letter-spacing:-1px; margin-bottom:22px; max-width: 800px;
+}
+.hero-slogan .accent {
+  background: linear-gradient(135deg,#22c55e 0%,#4ade80 50%,#86efac 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.hero-sub {
+  color: var(--text3); font-size: clamp(15px,2vw,18px);
+  max-width:600px; margin:0 auto 44px; line-height:1.7; font-weight:300;
+}
+.hero-cta { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+.btn-primary {
+  background: var(--green); color:#04130a; border:none; border-radius:12px;
+  padding:14px 30px; font-size:15px; font-weight:600; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition: all 0.25s;
+}
+.btn-primary:hover { background:#16a34a; transform: translateY(-2px); box-shadow: 0 12px 32px rgba(34,197,94,0.3); }
+.btn-ghost {
+  background: rgba(255,255,255,0.04); color: var(--text); border:1px solid var(--border2);
+  border-radius:12px; padding:14px 30px; font-size:15px; font-weight:500; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition: all 0.25s;
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.08); }
+
+/* ═══════════════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════════════ */
+.stats {
+  position: relative; z-index:1;
+  display:flex; flex-wrap:wrap; gap:18px; justify-content:center;
+  max-width: 920px; margin: 0 auto; padding: 10px 20px 80px;
+}
+.stat-card {
+  background: var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:24px 32px; text-align:center; min-width:160px;
+  transition: all 0.3s;
+}
+.stat-card:hover { border-color: rgba(34,197,94,0.3); transform: translateY(-4px); }
+.stat-num {
+  font-family:'Syne',sans-serif; font-weight:800; font-size:40px;
+  background: linear-gradient(135deg,#22c55e,#86efac);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.stat-label { color: var(--text3); font-size:13px; margin-top:6px; letter-spacing:0.5px; }
+
+/* ═══════════════════════════════════════════════════
+   ABOUT SECTION (dark)
+═══════════════════════════════════════════════════ */
+.about {
+  position: relative; z-index:1;
+  max-width: 980px; margin: 0 auto; padding: 40px 24px 100px;
+}
+.section-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  background: var(--green-glow); border:1px solid rgba(34,197,94,0.25);
+  color: var(--green); font-size:12px; font-weight:500; letter-spacing:1.5px;
+  padding:6px 16px; border-radius:100px; margin-bottom:20px; text-transform:uppercase;
+}
+.section-title {
+  font-family:'Syne',sans-serif; font-weight:800;
+  font-size: clamp(28px,4vw,44px); letter-spacing:-1px; margin-bottom:20px;
+}
+.about-grid { display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:36px; }
+@media(max-width:720px){ .about-grid { grid-template-columns:1fr; } }
+.about-card {
+  background: var(--card); border:1px solid var(--border);
+  border-radius:18px; padding:28px;
+  transition: all 0.3s;
+}
+.about-card:hover { border-color: rgba(34,197,94,0.25); }
+.about-card h3 { font-family:'Syne',sans-serif; font-size:18px; margin-bottom:12px; display:flex; align-items:center; gap:10px; }
+.about-card p { color: var(--text3); font-size:14px; line-height:1.7; }
+.about-icon { font-size:24px; }
+
+.team-grid { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin-top:36px; }
+.team-card {
+  background: var(--card); border:1px solid var(--border);
+  border-radius:18px; padding:30px 24px; text-align:center;
+  flex:1 1 220px; max-width:260px; transition: all 0.3s;
+}
+.team-card:hover { border-color: rgba(34,197,94,0.3); transform: translateY(-5px); box-shadow:0 16px 40px rgba(34,197,94,0.08); }
+.team-av { font-size:48px; margin-bottom:14px; }
+.team-name { font-family:'Syne',sans-serif; font-weight:700; font-size:18px; margin-bottom:6px; }
+.team-role { color: var(--green); font-size:13px; line-height:1.5; }
+
+/* ═══════════════════════════════════════════════════
+   TRANSITION WAVE (dark → light)
+═══════════════════════════════════════════════════ */
+.transition-zone {
+  position: relative; z-index:2;
+  height: 180px;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--light-bg) 100%);
+  overflow:hidden;
+}
+.transition-zone svg { position:absolute; bottom:-1px; left:0; width:100%; height:100%; }
+.wave-particles { position:absolute; inset:0; }
+
+/* ═══════════════════════════════════════════════════
+   PROJECTS SECTION (light)
+═══════════════════════════════════════════════════ */
+.projects-section {
+  position: relative; z-index:2;
+  background: var(--light-bg);
+  color: var(--light-text);
+  padding: 60px 24px 100px;
+  overflow:hidden;
+}
+.light-bg-anim { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.light-orb { position:absolute; border-radius:50%; filter:blur(80px); }
+.light-orb1 { width:500px; height:500px; background:radial-gradient(circle,rgba(34,197,94,0.10),transparent 65%); top:-100px; right:-80px; animation: orb1Float 14s ease-in-out infinite; }
+.light-orb2 { width:400px; height:400px; background:radial-gradient(circle,rgba(59,130,246,0.08),transparent 65%); bottom:100px; left:-100px; animation: orb2Float 17s ease-in-out infinite; }
+.light-grid {
+  position:absolute; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  animation: gridPulse 8s ease-in-out infinite;
+}
+.projects-inner { position:relative; z-index:1; max-width: 1160px; margin:0 auto; }
+.projects-head { text-align:center; margin-bottom:54px; }
+.projects-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  background: rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3);
+  color: var(--green2); font-size:12px; font-weight:600; letter-spacing:1.5px;
+  padding:6px 16px; border-radius:100px; margin-bottom:20px; text-transform:uppercase;
+}
+.projects-title {
+  font-family:'Syne',sans-serif; font-weight:800;
+  font-size: clamp(30px,4.5vw,52px); letter-spacing:-1.5px;
+  color: var(--light-text); margin-bottom:14px;
+}
+.projects-title .accent {
+  background: linear-gradient(135deg,#16a34a,#22c55e);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.projects-sub { color: var(--light-text2); font-size:16px; max-width:560px; margin:0 auto; line-height:1.6; }
+
+/* Project GRID — 3 per row */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+@media(max-width:920px){ .project-grid { grid-template-columns: repeat(2, 1fr); } }
+@media(max-width:600px){ .project-grid { grid-template-columns: 1fr; } }
+
+/* The card (image tile) */
+.project-card {
+  position: relative;
+  border-radius: 18px; overflow:hidden;
+  cursor: pointer;
+  background: var(--light-card);
+  border:1px solid var(--light-border);
+  box-shadow: 0 8px 28px rgba(15,27,45,0.08);
+  transition: transform 0.35s ease, box-shadow 0.35s ease, opacity 0.4s ease;
+}
+.project-card:hover { transform: translateY(-6px); box-shadow: 0 20px 48px rgba(15,27,45,0.16); border-color: rgba(34,197,94,0.3); }
+
+/* Card image */
+.card-img-wrap { position:relative; width:100%; aspect-ratio: 16/10; overflow:hidden; }
+.card-img-wrap img { width:100%; height:100%; object-fit:cover; object-position: top center; transition: transform 0.6s ease; display:block; }
+.project-card:hover .card-img-wrap img { transform: scale(1.06); }
+
+/* Placeholder image (gradient) */
+.card-placeholder {
+  width:100%; height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; position:relative; overflow:hidden;
+}
+.card-placeholder .ph-icon { font-size:44px; opacity:0.85; }
+.card-placeholder .ph-text { font-family:'Syne',sans-serif; font-weight:700; font-size:17px; letter-spacing:1px; }
+.card-placeholder .ph-sub { font-size:11px; opacity:0.7; }
+.ph-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.08) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.08) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+
+/* Card label bar at bottom — name + logo */
+.card-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; background: var(--light-card);
+  border-top:1px solid var(--light-border); gap:10px;
+}
+.card-bar-left { display:flex; align-items:center; gap:10px; min-width:0; }
+.card-logo {
+  width:34px; height:34px; flex-shrink:0; border-radius:9px;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+  background: rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.25);
+}
+.card-bar-text { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.card-name { font-family:'Syne',sans-serif; font-weight:700; font-size:15px; color:var(--light-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card-tag { font-size:11px; color: var(--light-text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card-status {
+  font-size:10px; font-weight:600; padding:4px 9px; border-radius:100px;
+  letter-spacing:0.5px; flex-shrink:0;
+}
+.status-live { background: rgba(34,197,94,0.14); color: var(--green2); }
+.status-soon { background: rgba(100,116,128,0.14); color: var(--light-text2); }
+
+/* HOVER OVERLAY — short description */
+.card-overlay {
+  position:absolute; inset:0; z-index:5;
+  background: linear-gradient(160deg, rgba(7,11,20,0.95), rgba(13,30,22,0.95));
+  backdrop-filter: blur(3px);
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  padding:24px; gap:12px;
+  opacity:0; transition: opacity 0.32s ease;
+  pointer-events:none;
+}
+.project-card:hover .card-overlay { opacity:1; }
+.overlay-title { font-family:'Syne',sans-serif; font-weight:700; font-size:18px; color:#fff; }
+.overlay-desc { color:#cbd5e1; font-size:13px; line-height:1.6; }
+.overlay-hint { display:inline-flex; align-items:center; gap:6px; color:var(--green); font-size:12px; font-weight:600; margin-top:4px; }
+
+/* EXPANDED DETAILS PANEL — full width, replaces grid */
+.project-details-panel {
+  display: none;
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.34,1.2,0.64,1);
+}
+.project-details-panel.active {
+  display: block;
+  opacity: 1;
+  transform: translateX(0);
+}
+.details-inner {
+  background: var(--light-card); border:1px solid var(--light-border);
+  border-radius:22px; padding:40px;
+  box-shadow: 0 18px 56px rgba(15,27,45,0.14);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.details-inner::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+}
+.details-header { display:flex; align-items:center; gap:16px; margin-bottom:8px; }
+.details-logo {
+  width:54px; height:54px; flex-shrink:0; border-radius:14px;
+  display:flex; align-items:center; justify-content:center; font-size:28px;
+  background: rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3);
+}
+.details-name {
+  font-family:'Syne',sans-serif; font-weight:800; font-size:30px;
+  color: var(--light-text); letter-spacing:-0.5px;
+}
+.details-tagline { color: var(--light-text2); font-size:15px; margin-bottom:28px; line-height:1.6; }
+.collapse-hint {
+  display:inline-flex; align-items:center; gap:6px;
+  color: var(--light-text2); font-size:12px; margin-bottom:24px;
+  background: var(--light-bg2); padding:6px 14px; border-radius:100px;
+}
+
+/* Two-column layout inside details */
+.details-body { display:grid; grid-template-columns: 1.2fr 1fr; gap:36px; }
+@media(max-width:760px){ .details-body { grid-template-columns:1fr; gap:24px; } }
+
+/* Definition-description pairs */
+.def-list { display:flex; flex-direction:column; gap:20px; }
+.def-item { display:flex; flex-direction:column; gap:7px; }
+.def-term {
+  display:inline-block; align-self:flex-start;
+  font-family:'Syne',sans-serif; font-weight:700; font-size:15px;
+  padding:6px 16px; border-radius:9px; cursor:pointer;
+  color:#fff;
+  background: linear-gradient(110deg, #0f3d24, #1d7d49, #0f3d24);
+  background-size: 220% 100%;
+  animation: shimmer 4s linear infinite;
+  border:1px solid rgba(34,197,94,0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.def-term:hover { transform: translateY(-1px) scale(1.02); box-shadow:0 8px 22px rgba(29,125,73,0.35); }
+@keyframes shimmer { 0%{background-position:0% 50%;} 100%{background-position:220% 50%;} }
+.def-desc { color: var(--light-text3); font-size:14px; line-height:1.65; padding-left:2px; }
+
+/* Screenshots in details */
+.details-screens { display:flex; flex-direction:column; gap:16px; }
+.details-screens-title { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; color:var(--light-text2); text-transform:uppercase; letter-spacing:1px; margin-bottom:2px; }
+.details-screens .ph-block {
+  width:100%; aspect-ratio:16/10; border-radius:14px; overflow:hidden;
+  border:1px solid var(--light-border); box-shadow:0 6px 20px rgba(15,27,45,0.1);
+}
+.details-screens img {
+  width:100%; border-radius:14px; border:1px solid var(--light-border);
+  box-shadow:0 6px 20px rgba(15,27,45,0.1); display:block;
+}
+
+.details-actions { display:flex; gap:12px; margin-top:auto; }
+.btn-visit {
+  background: var(--green2); color:#fff; border:none; border-radius:10px;
+  padding:12px 24px; font-size:14px; font-weight:600; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:all 0.2s; text-decoration:none;
+  display:inline-flex; align-items:center; gap:8px;
+}
+.btn-visit:hover { background:#15803d; transform:translateY(-1px); }
+.btn-collapse {
+  background: transparent; color: var(--light-text2); border:1px solid var(--light-border);
+  border-radius:10px; padding:12px 24px; font-size:14px; font-weight:500; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:all 0.2s;
+  display:inline-flex; align-items:center; gap:8px;
+}
+.btn-collapse:hover { background: var(--light-bg2); color: var(--light-text); }
+
+/* ═══════════════════════════════════════════════════
+   CONTACTS (footer)
+═══════════════════════════════════════════════════ */
+.contacts {
+  position: relative; z-index:2;
+  background: var(--light-bg2);
+  color: var(--light-text);
+  padding: 70px 24px 50px;
+  border-top:1px solid var(--light-border);
+}
+.contacts-inner { max-width:1100px; margin:0 auto; }
+.contacts-top {
+  display:grid; grid-template-columns: 1.4fr 1fr 1fr; gap:40px;
+  margin-bottom:48px;
+}
+@media(max-width:760px){ .contacts-top { grid-template-columns:1fr; gap:32px; } }
+.contacts-brand { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.contacts-brand .logo-hex svg { width:36px; height:36px; }
+.contacts-brand-text { font-family:'Syne',sans-serif; font-weight:800; font-size:22px; letter-spacing:3px; color:var(--light-text); }
+.contacts-desc { color: var(--light-text2); font-size:14px; line-height:1.7; max-width:340px; }
+.contacts-col h4 { font-family:'Syne',sans-serif; font-size:15px; margin-bottom:16px; color:var(--light-text); }
+.contact-item { display:flex; align-items:center; gap:10px; color: var(--light-text3); font-size:14px; margin-bottom:12px; }
+.contact-item .ci-icon {
+  width:34px; height:34px; border-radius:9px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(34,197,94,0.12); color: var(--green2); font-size:15px;
+}
+.contact-item a { color: inherit; text-decoration:none; transition: color 0.2s; }
+.contact-item a:hover { color: var(--green2); }
+.contacts-bottom {
+  border-top:1px solid var(--light-border); padding-top:24px;
+  display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px;
+  color: var(--light-text2); font-size:13px;
+}
+
+/* Scroll reveal */
+.reveal { opacity:0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity:1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Animated backgrounds -->
+<div class="dark-bg-layer" id="darkBg"></div>
+<canvas id="bgCanvas"></canvas>
+<div class="bg-orb bg-orb1"></div>
+<div class="bg-orb bg-orb2"></div>
+<div class="bg-orb bg-orb3"></div>
+<div class="scan-line"></div>
+
+<!-- HEADER -->
+<header class="header" id="header">
+  <a class="logo" onclick="scrollTo({top:0,behavior:'smooth'})">
+    <div class="logo-hex">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="#22c55e" stroke-width="1.5" fill="rgba(34,197,94,0.08)"/>
+        <path d="M16 8L22 11.5V18.5L16 22L10 18.5V11.5L16 8Z" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="0.8"/>
+      </svg>
+    </div>
+    <span class="logo-text">SYNAPSE</span>
+  </a>
+  <div class="header-right">
+    <span class="header-badge">ТК ВСГУТУ · 2026</span>
+    <button class="nav-link" onclick="document.getElementById('projects').scrollIntoView({behavior:'smooth'})">Проекты</button>
+    <button class="nav-link" onclick="document.getElementById('contacts').scrollIntoView({behavior:'smooth'})">Контакты</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-logo-wrap">
+    <div class="hero-hex">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="#22c55e" stroke-width="1.2" fill="rgba(34,197,94,0.06)"/>
+        <path d="M16 8L22 11.5V18.5L16 22L10 18.5V11.5L16 8Z" fill="rgba(34,197,94,0.12)" stroke="#22c55e" stroke-width="0.7"/>
+        <circle cx="16" cy="16" r="2" fill="#22c55e"/>
+      </svg>
+    </div>
+    <span class="hero-brand">SYNAPSE</span>
+  </div>
+  <div class="hero-eyebrow">Команда разработчиков · ВСГУТУ</div>
+  <h1 class="hero-slogan">Соединяем <span class="accent">идеи</span> и <span class="accent">технологии</span></h1>
+  <p class="hero-sub">Студенческая команда из Улан-Удэ. Создаём веб-приложения, десктоп-программы, игровые модификации и инструменты с интеграцией искусственного интеллекта.</p>
+  <div class="hero-cta">
+    <button class="btn-primary" onclick="document.getElementById('projects').scrollIntoView({behavior:'smooth'})">Наши проекты →</button>
+    <button class="btn-ghost" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">О команде</button>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat-card reveal"><div class="stat-num">4+</div><div class="stat-label">Проекта</div></div>
+  <div class="stat-card reveal"><div class="stat-num">3</div><div class="stat-label">Участника</div></div>
+  <div class="stat-card reveal"><div class="stat-num">2026</div><div class="stat-label">Год основания</div></div>
+  <div class="stat-card reveal"><div class="stat-num">AI</div><div class="stat-label">В каждом проекте</div></div>
+</div>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div style="text-align:center;">
+    <div class="section-eyebrow">Кто мы</div>
+    <h2 class="section-title">Команда <span style="background:linear-gradient(135deg,#22c55e,#86efac);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Synapse</span></h2>
+    <p class="hero-sub" style="margin-bottom:0;">Мы — студенты Технологического колледжа ВСГУТУ. Объединяем разные специализации, чтобы создавать законченные продукты: от идеи и дизайна до рабочего приложения.</p>
+  </div>
+
+  <div class="about-grid">
+    <div class="about-card reveal">
+      <h3><span class="about-icon">🎯</span> Чем занимаемся</h3>
+      <p>Разрабатываем веб-сайты и десктопные приложения, создаём моды для игр, инструменты автоматизации и сервисы на основе ИИ. Берём задачу целиком — от прототипа до готового продукта.</p>
+    </div>
+    <div class="about-card reveal">
+      <h3><span class="about-icon">⚡</span> Как работаем</h3>
+      <p>Каждый отвечает за свою зону: идея и AI-интеграция, бэкенд и логика, фронтенд и дизайн. Используем современный стек и единую дизайн-систему во всех проектах.</p>
+    </div>
+    <div class="about-card reveal">
+      <h3><span class="about-icon">🧠</span> Технологии</h3>
+      <p>Python, PySide6, Flask, PostgreSQL, HTML/CSS/JS, OpenRouter AI. Минималистичный тёмный дизайн с зелёным акцентом — наша визитная карточка.</p>
+    </div>
+    <div class="about-card reveal">
+      <h3><span class="about-icon">🚀</span> Наша цель</h3>
+      <p>Делать полезные и красивые инструменты, которые решают реальные задачи студентов и преподавателей. Участвуем в конкурсах ИТ Бурятии.</p>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:64px;">
+    <div class="section-eyebrow">Состав</div>
+    <h2 class="section-title" style="font-size:clamp(24px,3.5vw,36px);">Участники команды</h2>
+  </div>
+  <div class="team-grid">
+    <div class="team-card reveal">
+      <div class="team-av">🧠</div>
+      <div class="team-name">Ярослав</div>
+      <div class="team-role">Идея · AI-интеграция · Промпт-инженеринг</div>
+    </div>
+    <div class="team-card reveal">
+      <div class="team-av">👨‍💻</div>
+      <div class="team-name">Владислав</div>
+      <div class="team-role">Backend · Десктоп · Архитектура</div>
+    </div>
+    <div class="team-card reveal">
+      <div class="team-av">🎨</div>
+      <div class="team-name">Арина</div>
+      <div class="team-role">Frontend · Дизайн · Контент</div>
+    </div>
+  </div>
+</section>
+
+<!-- TRANSITION dark → light -->
+<div class="transition-zone">
+  <svg viewBox="0 0 1440 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path id="wavePath" fill="#f4f7fb" d="M0,80 C240,140 480,20 720,60 C960,100 1200,160 1440,90 L1440,180 L0,180 Z">
+      <animate attributeName="d" dur="10s" repeatCount="indefinite"
+        values="M0,80 C240,140 480,20 720,60 C960,100 1200,160 1440,90 L1440,180 L0,180 Z;
+                M0,100 C240,40 480,140 720,90 C960,40 1200,120 1440,70 L1440,180 L0,180 Z;
+                M0,80 C240,140 480,20 720,60 C960,100 1200,160 1440,90 L1440,180 L0,180 Z"/>
+    </path>
+  </svg>
+</div>
+
+<!-- PROJECTS (light) -->
+<section class="projects-section" id="projects">
+  <div class="light-bg-anim">
+    <div class="light-grid"></div>
+    <div class="light-orb light-orb1"></div>
+    <div class="light-orb light-orb2"></div>
+  </div>
+  <div class="projects-inner">
+    <div class="projects-head">
+      <div class="projects-eyebrow">Портфолио</div>
+      <h2 class="projects-title">Наши <span class="accent">проекты</span></h2>
+      <p class="projects-sub">Наведите на карточку для краткого описания или нажмите, чтобы открыть подробности проекта.</p>
+    </div>
+
+    <div class="project-grid" id="projectGrid">
+      <!-- Cards injected by JS -->
+    </div>
+    <div class="project-details-panel" id="detailsPanel">
+      <!-- Expanded details injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- CONTACTS -->
+<footer class="contacts" id="contacts">
+  <div class="contacts-inner">
+    <div class="contacts-top">
+      <div>
+        <div class="contacts-brand">
+          <div class="logo-hex">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="#16a34a" stroke-width="1.5" fill="rgba(34,197,94,0.08)"/>
+              <path d="M16 8L22 11.5V18.5L16 22L10 18.5V11.5L16 8Z" fill="rgba(34,197,94,0.15)" stroke="#16a34a" stroke-width="0.8"/>
+            </svg>
+          </div>
+          <span class="contacts-brand-text">SYNAPSE</span>
+        </div>
+        <p class="contacts-desc">Студенческая команда разработчиков из Улан-Удэ. Создаём приложения, сайты и инструменты с интеграцией ИИ. Технологический колледж ВСГУТУ.</p>
+      </div>
+      <div class="contacts-col">
+        <h4>Контакты</h4>
+        <div class="contact-item"><span class="ci-icon">📞</span><a href="tel:+70000000000">+7 (000) 000-00-00</a></div>
+        <div class="contact-item"><span class="ci-icon">✉️</span><a href="mailto:synapse@example.com">synapse@example.com</a></div>
+        <div class="contact-item"><span class="ci-icon">💬</span><a href="#">@synapse_team</a></div>
+      </div>
+      <div class="contacts-col">
+        <h4>Местоположение</h4>
+        <div class="contact-item"><span class="ci-icon">📍</span>г. Улан-Удэ, Бурятия</div>
+        <div class="contact-item"><span class="ci-icon">🎓</span>ВСГУТУ, Технологический колледж</div>
+        <div class="contact-item"><span class="ci-icon">🏆</span>ИТ Бурятии · 2026</div>
+      </div>
+    </div>
+    <div class="contacts-bottom">
+      <span>© 2026 Synapse Team. Все права защищены.</span>
+      <span>Сделано с 💚 в Улан-Удэ</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  PROJECT DATA
+// ═══════════════════════════════════════════════════
+const PROJECTS = [
+  {
+    id: 'gradebook',
+    name: 'GradeBookAI',
+    tag: 'Электронный журнал ВСГУТУ',
+    status: 'live',
+    statusText: 'Готов',
+    placeholder: { icon:'📚', text:'GradeBookAI', sub:'Десктоп · Веб · Телефон', grad:'linear-gradient(135deg,#0f1623,#16633a)' },
+    overlay: 'Электронный журнал успеваемости с ИИ-ассистентом «Вектор». Десктоп, веб и Android — одна база, работает офлайн, защита по 152-ФЗ.',
+    url: 'https://esstu-gradebook.ru/',
+    tagline: 'Электронный журнал успеваемости нового поколения для Технологического колледжа ВСГУТУ: десктоп (PySide6), веб-версия и мобильное приложение с общей базой и ИИ-ассистентом «Вектор».',
+    defs: [
+      { term:'3 платформы — 1 база', desc:'Десктоп (offline-first), сайт и Android-приложение синхронизируются между всеми устройствами через единый сервер. Начал на ПК — продолжил в телефоне.' },
+      { term:'ИИ «Вектор» без выдумок', desc:'Ассистент берёт цифры реальными SQL-запросами из журнала, а нейросеть лишь переформулирует — ноль галлюцинаций. В отличие от обычных чат-ботов, он не выдумывает оценки и долги.' },
+      { term:'Работает без интернета', desc:'Оценки сохраняются локально мгновенно и уходят на сервер, когда связь вернётся. Журнал не «падает» при обрыве сети — это критично для учебного процесса.' },
+      { term:'Безопасность по 152-ФЗ', desc:'Свой сервер в РФ, шифрование персональных данных, гибридный ГОСТ-хеш паролей и HTTPS. Данные студентов не уходят за рубеж.' },
+      { term:'Живой журнал', desc:'Лекции, практики и экзамены с пересдачами, посещаемость (Н/Б/О), цветные оценки, средний балл по единой формуле, экспорт в Excel и расписание прямо с портала ВСГУТУ.' },
+      { term:'Преимущество перед конкурентами', desc:'В отличие от 1С:Электронный журнал, Дневник.ру и ЭлЖур — это собственный продукт без подписки, offline-first, с ИИ без галлюцинаций, тремя платформами и своим сервером под 152-ФЗ, заточенный именно под ВСГУТУ.' },
+    ],
+    cover: 'screens/gradebook-teacher.png',
+    screens: [
+      { img:'screens/gradebook-teacher.png', alt:'Журнал преподавателя — сетка оценок' },
+      { img:'screens/gradebook-student.png', alt:'Главная студента и ИИ «Вектор»' },
+    ],
+  },
+  {
+    id: 'synapse-diet',
+    name: 'Synapse Diet',
+    tag: 'AI-диетолог',
+    status: 'live',
+    statusText: 'Готов',
+    placeholder: { icon:'🥗', text:'AI Диетолог', sub:'Веб-приложение', grad:'linear-gradient(135deg,#0f1623,#0d3b24)' },
+    overlay: 'Анализ питания через мультимодальный ИИ (OpenRouter). Распознаёт продукты по фото и тексту, считает калории и БЖУ, даёт рекомендации.',
+    url: 'diet.html',
+    tagline: 'Интеллектуальный сервис анализа питания: чат-диетолог с распознаванием продуктов по фотографии на базе мультимодального ИИ.',
+    defs: [
+      { term:'Vision AI по фото', desc:'Загрузите снимок продуктов или блюда — нейросеть распознаёт их и оценивает состав, калорийность и БЖУ.' },
+      { term:'Чат-диетолог', desc:'Диалог с ИИ: спрашивайте про рацион, замены продуктов и режим питания — ответы с форматированием (Markdown).' },
+      { term:'Персонализация', desc:'Учитывает вашу цель — похудение, набор массы или поддержание формы — и подстраивает рекомендации.' },
+      { term:'На базе OpenRouter', desc:'Доступ к мультимодальным моделям через OpenRouter; ключ и модель настраиваются в скрытой админ-панели.' },
+    ],
+    cover: 'screens/diet-1.png',
+    screens: [
+      { img:'screens/diet-1.png', alt:'AI-диетолог — главный экран' },
+      { img:'screens/diet-2.png', alt:'Режимы и функции анализа' },
+    ],
+  },
+  {
+    id: 'it-english',
+    name: 'IT English Test',
+    tag: 'Тренажёр IT-лексики',
+    status: 'live',
+    statusText: 'Готов',
+    placeholder: { icon:'🇬🇧', text:'IT English', sub:'Vocabulary Trainer', grad:'linear-gradient(135deg,#0f1623,#1e3a5f)' },
+    overlay: 'Узкоспециализированный тренажёр английской IT-лексики: 290+ терминов по юнитам, тесты с моментальной проверкой и подсчётом баллов.',
+    url: 'english.html',
+    tagline: 'Тренажёр для изучения английской лексики в сфере информационных технологий — узкая направленность на IT-термины и нетикет.',
+    defs: [
+      { term:'290+ IT-терминов', desc:'Английская IT-лексика разбита по юнитам — от базовых понятий до продвинутых тем, с переводом.' },
+      { term:'Тесты с баллами', desc:'Проверка знаний с моментальной обратной связью, подсчётом результата и итоговой оценкой уровня.' },
+      { term:'Раздел «Нетикет»', desc:'Правила поведения и общения в сети для IT-специалистов на английском.' },
+      { term:'Фокус на IT', desc:'Тренажёр намеренно узконаправлен — только профессиональная лексика ИТ, без общего английского.' },
+    ],
+    cover: 'screens/english-1.png',
+    screens: [
+      { img:'screens/english-1.png', alt:'IT English Test — главный экран' },
+      { img:'screens/english-2.png', alt:'Юниты и лексика' },
+    ],
+  },
+  {
+    id: 'placeholder-1',
+    name: 'Скоро',
+    tag: 'Новый проект в разработке',
+    status: 'soon',
+    statusText: 'В разработке',
+    placeholder: { icon:'🚧', text:'Coming Soon', sub:'Новый проект', grad:'linear-gradient(135deg,#1a2540,#243050)' },
+    overlay: 'Мы работаем над новым проектом. Следите за обновлениями!',
+    url: '#',
+    tagline: 'Этот проект находится в активной разработке. Подробности появятся позже.',
+    defs: [
+      { term:'В процессе', desc:'Команда работает над концепцией и прототипом нового инструмента.' },
+    ],
+    screens: [
+      { icon:'⏳', text:'Скоро', grad:'linear-gradient(135deg,#1a2540,#243050)' },
+    ],
+  },
+  {
+    id: 'placeholder-2',
+    name: 'Скоро',
+    tag: 'Идея в проработке',
+    status: 'soon',
+    statusText: 'Планируется',
+    placeholder: { icon:'💡', text:'Idea', sub:'В проработке', grad:'linear-gradient(135deg,#243050,#1a2540)' },
+    overlay: 'Идея нового проекта в стадии проработки.',
+    url: '#',
+    tagline: 'Концепция нового проекта команды. Скоро начнём разработку.',
+    defs: [
+      { term:'Концепция', desc:'Прорабатываем идею и определяем технологический стек.' },
+    ],
+    screens: [
+      { icon:'💡', text:'Идея', grad:'linear-gradient(135deg,#243050,#1a2540)' },
+    ],
+  },
+  {
+    id: 'placeholder-3',
+    name: 'Скоро',
+    tag: 'Свободный слот',
+    status: 'soon',
+    statusText: 'Скоро',
+    placeholder: { icon:'➕', text:'Ваш проект', sub:'Будущее', grad:'linear-gradient(135deg,#1a2540,#0f1623)' },
+    overlay: 'Место для следующего проекта команды Synapse.',
+    url: '#',
+    tagline: 'Здесь появится следующий проект, над которым будет работать команда.',
+    defs: [
+      { term:'Будущее', desc:'Команда постоянно растёт и берётся за новые задачи.' },
+    ],
+    screens: [
+      { icon:'🚀', text:'Скоро', grad:'linear-gradient(135deg,#1a2540,#0f1623)' },
+    ],
+  },
+];
+
+// ═══════════════════════════════════════════════════
+//  RENDER PROJECTS
+// ═══════════════════════════════════════════════════
+function placeholderHTML(ph, cls='') {
+  return `<div class="card-placeholder ${cls}" style="background:${ph.grad};color:#e2e8f0;">
+    <div class="ph-grid"></div>
+    <div class="ph-icon">${ph.icon}</div>
+    <div class="ph-text">${ph.text}</div>
+    <div class="ph-sub">${ph.sub||''}</div>
+  </div>`;
+}
+
+function placeholderHTML(ph) {
+  return `<div class="card-placeholder" style="background:${ph.grad};color:#e2e8f0;">
+    <div class="ph-grid"></div>
+    <div class="ph-icon">${ph.icon}</div>
+    <div class="ph-text">${ph.text}</div>
+    <div class="ph-sub">${ph.sub||''}</div>
+  </div>`;
+}
+
+// Render grid of cards
+function renderProjects() {
+  const grid = document.getElementById('projectGrid');
+  grid.innerHTML = PROJECTS.map((p) => `
+    <div class="project-card reveal" id="card-${p.id}" onclick="expandProject('${p.id}')">
+      <div class="card-img-wrap">
+        ${p.cover ? `<img src="${p.cover}" alt="${p.name}" loading="lazy">` : placeholderHTML(p.placeholder)}
+        <div class="card-overlay">
+          <div class="overlay-title">${p.name}</div>
+          <div class="overlay-desc">${p.overlay}</div>
+          <span class="overlay-hint">Нажмите для подробностей →</span>
+        </div>
+      </div>
+      <div class="card-bar">
+        <div class="card-bar-left">
+          <div class="card-logo">${p.placeholder.icon}</div>
+          <div class="card-bar-text">
+            <span class="card-name">${p.name}</span>
+            <span class="card-tag">${p.tag}</span>
+          </div>
+        </div>
+        <span class="card-status ${p.status==='live'?'status-live':'status-soon'}">${p.statusText}</span>
+      </div>
+    </div>
+  `).join('');
+  observeReveals();
+}
+
+let expandedId = null;
+
+// Expand: hide grid, show full details panel sliding from right
+function expandProject(id) {
+  const p = PROJECTS.find(x => x.id === id);
+  if (!p) return;
+  expandedId = id;
+
+  const grid  = document.getElementById('projectGrid');
+  const panel = document.getElementById('detailsPanel');
+
+  const screensHTML = p.screens.map(s => s.img
+    ? `<img src="${s.img}" alt="${s.alt||''}" loading="lazy">`
+    : `<div class="ph-block">${placeholderHTML(s)}</div>`).join('');
+  const defsHTML = p.defs.map(d => `
+    <div class="def-item">
+      <span class="def-term" onclick="event.stopPropagation(); visitProject('${p.url}')">${d.term}</span>
+      <span class="def-desc">${d.desc}</span>
+    </div>
+  `).join('');
+
+  panel.innerHTML = `
+    <div class="details-inner" onclick="collapseProject()">
+      <div class="collapse-hint">↑ Нажмите в любом месте, чтобы свернуть</div>
+      <div class="details-header">
+        <div class="details-logo">${p.placeholder.icon}</div>
+        <div>
+          <div class="details-name">${p.name}</div>
+        </div>
+        <span class="card-status ${p.status==='live'?'status-live':'status-soon'}" style="margin-left:auto;">${p.statusText}</span>
+      </div>
+      <div class="details-tagline">${p.tagline}</div>
+      <div class="details-body">
+        <div>
+          <div class="details-screens-title">Возможности</div>
+          <div class="def-list" style="margin-top:14px;">${defsHTML}</div>
+          ${p.url!=='#' ? `<a class="btn-visit" href="${p.url}" target="_blank" onclick="event.stopPropagation();" style="margin-top:24px;">Открыть проект →</a>` : ''}
+        </div>
+        <div>
+          <div class="details-screens-title">Скриншоты</div>
+          <div class="details-screens" style="margin-top:14px;">${screensHTML}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Animate: fade grid out, slide panel in
+  grid.style.transition = 'opacity 0.3s ease, transform 0.4s ease';
+  grid.style.opacity = '0';
+  grid.style.transform = 'translateX(-40px)';
+  setTimeout(() => {
+    grid.style.display = 'none';
+    panel.classList.add('active');
+    panel.scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 300);
+}
+
+// Collapse: hide details, bring grid back
+function collapseProject() {
+  const grid  = document.getElementById('projectGrid');
+  const panel = document.getElementById('detailsPanel');
+
+  panel.classList.remove('active');
+  setTimeout(() => {
+    panel.innerHTML = '';
+    grid.style.display = 'grid';
+    // force reflow then fade in
+    void grid.offsetWidth;
+    grid.style.opacity = '1';
+    grid.style.transform = 'translateX(0)';
+    const card = document.getElementById('card-'+expandedId);
+    if (card) card.scrollIntoView({ behavior:'smooth', block:'center' });
+    expandedId = null;
+  }, 300);
+}
+
+function visitProject(url) {
+  if (url && url !== '#') window.open(url, '_blank');
+}
+
+// ═══════════════════════════════════════════════════
+//  PARTICLE BACKGROUND (dark section)
+// ═══════════════════════════════════════════════════
+(function(){
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  function P(){
+    this.x=Math.random()*W; this.y=Math.random()*H;
+    this.r=Math.random()*1.5+0.4;
+    this.vx=(Math.random()-0.5)*0.3; this.vy=(Math.random()-0.5)*0.3;
+    this.a=Math.random()*0.5+0.15;
+    this.c=Math.random()>0.6?'34,197,94':'59,130,246';
+  }
+  function init(){ resize(); particles=Array.from({length:70},()=>new P()); }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.c},${p.a})`; ctx.fill();
+    });
+    for(let i=0;i<particles.length;i++)
+      for(let j=i+1;j<particles.length;j++){
+        const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+        const d=Math.sqrt(dx*dx+dy*dy);
+        if(d<120){
+          ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y);
+          ctx.strokeStyle=`rgba(34,197,94,${0.05*(1-d/120)})`; ctx.lineWidth=0.5; ctx.stroke();
+        }
+      }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  init(); draw();
+})();
+
+// ═══════════════════════════════════════════════════
+//  SCROLL REVEAL
+// ═══════════════════════════════════════════════════
+let revealObserver;
+function observeReveals(){
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.12 });
+  }
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el=>revealObserver.observe(el));
+}
+
+// ═══════════════════════════════════════════════════
+//  HEADER theme switch on scroll into light section
+// ═══════════════════════════════════════════════════
+function updateHeaderTheme(){
+  const projects = document.getElementById('projects');
+  const header = document.getElementById('header');
+  const rect = projects.getBoundingClientRect();
+  if (rect.top <= 64) header.classList.add('light-head');
+  else header.classList.remove('light-head');
+}
+window.addEventListener('scroll', updateHeaderTheme);
+
+// Init
+renderProjects();
+observeReveals();
+updateHeaderTheme();
+</script>
+</body>
+</html>

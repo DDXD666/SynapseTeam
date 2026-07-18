@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synapse — AI Диетолог</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap');
+
+:root {
+  --bg: #070b14;
+  --bg2: #0d1220;
+  --card: #111827;
+  --border: #1a2540;
+  --border2: #243050;
+  --green: #22c55e;
+  --green2: #16a34a;
+  --green-glow: rgba(34,197,94,0.15);
+  --blue: #3b82f6;
+  --text: #e2e8f0;
+  --text2: #64748b;
+  --text3: #94a3b8;
+  --red: #ef4444;
+  --yellow: #eab308;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 
+   ANIMATED BACKGROUND SYSTEM
+ */
+
+/* Canvas for particles */
+#bgCanvas {
+  position: fixed; inset: 0;
+  z-index: 0; pointer-events: none;
+}
+
+/* GRID BG */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(34,197,94,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,197,94,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+  animation: gridPulse 8s ease-in-out infinite;
+}
+@keyframes gridPulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* BIG GLOW ORBS */
+.bg-orb {
+  position: fixed; border-radius: 50%;
+  filter: blur(90px); pointer-events: none; z-index: 0;
+}
+.bg-orb1 {
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(34,197,94,0.07) 0%, transparent 65%);
+  top: -200px; left: -150px;
+  animation: orb1Float 12s ease-in-out infinite;
+}
+.bg-orb2 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 65%);
+  bottom: 0px; right: -100px;
+  animation: orb2Float 15s ease-in-out infinite;
+}
+.bg-orb3 {
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, rgba(34,197,94,0.04) 0%, transparent 65%);
+  top: 40%; left: 50%;
+  animation: orb3Float 18s ease-in-out infinite;
+}
+@keyframes orb1Float {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33%  { transform: translate(40px,-30px) scale(1.05); }
+  66%  { transform: translate(-20px, 20px) scale(0.95); }
+}
+@keyframes orb2Float {
+  0%,100% { transform: translate(0,0) scale(1); }
+  50%  { transform: translate(-50px,-40px) scale(1.08); }
+}
+@keyframes orb3Float {
+  0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; }
+  50%  { transform: translate(-50%,-50%) scale(1.3); opacity: 1; }
+}
+
+/* FLOATING DNA HELIXES / LEAVES */
+.bg-deco {
+  position: fixed; pointer-events: none; z-index: 0;
+  opacity: 0;
+}
+.bg-deco svg { width: 100%; height: 100%; }
+
+/* Scanning line */
+.scan-line {
+  position: fixed; left: 0; right: 0;
+  height: 1px; z-index: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(34,197,94,0.15) 30%, rgba(34,197,94,0.4) 50%, rgba(34,197,94,0.15) 70%, transparent 100%);
+  animation: scanMove 8s linear infinite;
+  box-shadow: 0 0 12px rgba(34,197,94,0.2);
+}
+@keyframes scanMove {
+  0%   { top: -2px; opacity: 0; }
+  5%   { opacity: 1; }
+  95%  { opacity: 1; }
+  100% { top: 100vh; opacity: 0; }
+}
+
+/* Corner accents */
+.corner-accent {
+  position: fixed; z-index: 0; pointer-events: none;
+  width: 120px; height: 120px; opacity: 0.12;
+}
+.corner-accent.tl { top: 24px; left: 24px; }
+.corner-accent.tr { top: 24px; right: 24px; transform: scaleX(-1); }
+.corner-accent.bl { bottom: 80px; left: 24px; transform: scaleY(-1); }
+.corner-accent.br { bottom: 80px; right: 24px; transform: scale(-1,-1); }
+.corner-accent svg { width: 100%; height: 100%; }
+
+/* HEADER */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  height: 64px;
+  background: rgba(7,11,20,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.logo-hex {
+  width: 32px; height: 32px;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-hex svg { width: 32px; height: 32px; }
+.logo-text {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 18px;
+  letter-spacing: 4px; color: var(--text);
+}
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+.header-badge {
+  background: var(--green-glow);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: var(--green);
+  font-size: 11px; font-weight: 500;
+  padding: 4px 12px; border-radius: 100px;
+  letter-spacing: 0.5px;
+}
+.about-link {
+  color: var(--text2); font-size: 14px;
+  text-decoration: none; transition: color 0.2s;
+}
+.about-link:hover { color: var(--text); }
+
+/* HERO */
+.hero {
+  position: relative; z-index: 1;
+  text-align: center;
+  padding: 72px 20px 48px;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--green-glow);
+  border: 1px solid rgba(34,197,94,0.25);
+  color: var(--green); font-size: 12px;
+  font-weight: 500; letter-spacing: 1.5px;
+  padding: 6px 16px; border-radius: 100px;
+  margin-bottom: 28px; text-transform: uppercase;
+}
+.hero-eyebrow::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform: scale(1); }
+  50% { opacity:0.5; transform: scale(0.8); }
+}
+
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(36px, 6vw, 72px);
+  font-weight: 800; line-height: 1.05;
+  letter-spacing: -2px; margin-bottom: 20px;
+}
+.hero-title .line2 {
+  background: linear-gradient(135deg, #22c55e 0%, #4ade80 50%, #86efac 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  color: var(--text3); font-size: clamp(15px, 2vw, 18px);
+  max-width: 560px; margin: 0 auto 40px;
+  line-height: 1.7; font-weight: 300;
+}
+
+/* SETTINGS BAR */
+.settings-bar {
+  position: relative; z-index: 1;
+  display: flex; justify-content: center;
+  padding: 0 20px 32px;
+}
+.settings-inner {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  justify-content: center;
+  max-width: 760px; width: 100%;
+}
+.setting-group {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.setting-label {
+  color: var(--text2); font-size: 12px;
+  font-weight: 500; white-space: nowrap;
+}
+.setting-select {
+  background: transparent;
+  border: none; outline: none;
+  color: var(--text); font-size: 13px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.setting-select option { background: #1a2035; }
+#customBudgetRow input {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+/* Убираем стандартные стрелки (Chrome, Safari) */
+#customBudgetRow input::-webkit-outer-spin-button,
+#customBudgetRow input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Для Firefox */
+#customBudgetRow input[type=number] {
+  -moz-appearance: textfield;
+}
+
+#customBudgetRow input::placeholder {
+  color: var(--text2);
+}
+
+#customBudgetRow input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(34,197,94,0.15);
+}
+
+/* MAIN CHAT AREA */
+.chat-wrap {
+  position: relative; z-index: 1;
+  display: flex; justify-content: center;
+  padding: 0 20px 120px;
+}
+.chat-container {
+  width: 100%; max-width: 760px;
+}
+
+/* MESSAGES */
+.messages {
+  display: flex; flex-direction: column;
+  gap: 24px; margin-bottom: 24px;
+  min-height: 200px;
+}
+
+.msg {
+  display: flex; gap: 12px;
+  animation: msgIn 0.3s ease;
+}
+@keyframes msgIn {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.msg.user { flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.msg.bot .msg-avatar {
+  background: linear-gradient(135deg, #0d2818, #1a4a2e);
+  border: 1px solid rgba(34,197,94,0.3);
+}
+.msg.user .msg-avatar {
+  background: linear-gradient(135deg, #0d1a38, #1a2d5a);
+  border: 1px solid rgba(59,130,246,0.3);
+}
+
+.msg-content { max-width: 85%; }
+
+.msg-bubble {
+  padding: 16px 20px;
+  border-radius: 16px;
+  font-size: 14px; line-height: 1.7;
+}
+.msg.bot .msg-bubble {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top-left-radius: 4px;
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, #0d1a38, #1a2d5a);
+  border: 1px solid rgba(59,130,246,0.2);
+  border-top-right-radius: 4px;
+  text-align: right;
+}
+
+.msg-image {
+  max-width: 280px; border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 10px; display: block;
+}
+
+/* SCORE CARD */
+.score-card {
+  display: flex; align-items: center; gap: 16px;
+  background: rgba(34,197,94,0.05);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 12px; padding: 14px 18px;
+  margin-bottom: 14px;
+}
+.score-circle {
+  width: 56px; height: 56px; flex-shrink: 0;
+  border-radius: 50%; display: flex;
+  align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 18px;
+  border: 2px solid;
+}
+.score-info { flex: 1; }
+.score-title { font-size: 11px; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.score-desc { font-size: 13px; color: var(--text3); }
+.score-bar-wrap { margin-top: 8px; background: var(--border); border-radius: 4px; height: 4px; }
+.score-bar { height: 4px; border-radius: 4px; transition: width 1s ease; }
+
+/* TYPING */
+.typing-indicator {
+  display: flex; gap: 5px; padding: 18px 20px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; border-top-left-radius: 4px;
+  width: fit-content;
+}
+.typing-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text2);
+  animation: typingBounce 1.2s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* INPUT AREA */
+.input-area {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  z-index: 50;
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+  padding: 16px 20px 24px;
+  display: flex; justify-content: center;
+}
+.input-box {
+  width: 100%; max-width: 760px;
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-box:focus-within {
+  border-color: rgba(34,197,94,0.4);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.06);
+}
+
+.image-preview-strip {
+  display: none; padding: 10px 14px 0;
+  gap: 8px;
+}
+.image-preview-strip.active { display: flex; }
+.preview-thumb {
+  position: relative; flex-shrink: 0;
+}
+.preview-thumb img {
+  width: 52px; height: 52px; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--border);
+}
+.preview-remove {
+  position: absolute; top: -5px; right: -5px;
+  width: 18px; height: 18px;
+  background: var(--red); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; cursor: pointer; color: #fff;
+  border: none;
+}
+
+.input-row {
+  display: flex; align-items: flex-end; gap: 8px;
+  padding: 10px 12px;
+}
+.attach-btn {
+  width: 38px; height: 38px; flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text2); font-size: 18px;
+  transition: all 0.2s;
+}
+.attach-btn:hover { border-color: var(--green); color: var(--green); }
+
+.text-input {
+  flex: 1;
+  background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  resize: none; max-height: 120px;
+  line-height: 1.6; padding: 8px 0;
+}
+.text-input::placeholder { color: var(--text2); }
+
+.send-btn {
+  width: 38px; height: 38px; flex-shrink: 0;
+  background: var(--green);
+  border: none; border-radius: 10px;
+  cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+  font-size: 16px; transition: all 0.2s;
+  color: #000;
+}
+.send-btn:hover { background: var(--green2); transform: scale(1.05); }
+.send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* WELCOME CARDS */
+.welcome {
+  display: flex; flex-wrap: wrap;
+  gap: 12px; margin-bottom: 32px;
+  justify-content: stretch;
+}
+.welcome-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px;
+  cursor: pointer; transition: all 0.2s;
+  flex: 1 1 160px; min-width: 0;
+}
+.welcome-card:hover {
+  border-color: rgba(34,197,94,0.4);
+  background: rgba(34,197,94,0.04);
+  transform: translateY(-2px);
+}
+.welcome-card-icon { font-size: 24px; margin-bottom: 10px; }
+.welcome-card-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.welcome-card-sub { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* Компактный режим — карточки остаются но уменьшаются */
+.welcome.compact {
+  gap: 8px;
+  margin-bottom: 16px;
+  margin-top: 8px;
+}
+.welcome.compact .welcome-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  flex: 1 1 80px;
+}
+.welcome.compact .welcome-card-icon { font-size: 16px; margin-bottom: 2px; }
+.welcome.compact .welcome-card-title { font-size: 11px; margin-bottom: 0; }
+.welcome.compact .welcome-card-sub { display: none; }
+
+/* Телефон: по 2 в ряд */
+@media (max-width: 600px) {
+  .welcome .welcome-card         { flex: 1 1 calc(50% - 6px); }
+  .welcome.compact .welcome-card { flex: 1 1 calc(50% - 4px); }
+}
+
+/* ABOUT PAGE */
+#aboutPage {
+  display: none;
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg);
+  overflow-y: auto;
+}
+.about-content {
+  max-width: 700px; margin: 0 auto;
+  padding: 80px 24px;
+  position: relative; z-index: 1;
+}
+.about-back {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text2); font-size: 14px;
+  cursor: pointer; margin-bottom: 40px;
+  background: none; border: none;
+  transition: color 0.2s;
+}
+.about-back:hover { color: var(--text); }
+.about-h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 48px; font-weight: 800;
+  letter-spacing: -2px; margin-bottom: 16px;
+}
+.about-p {
+  color: var(--text3); font-size: 15px;
+  line-height: 1.8; margin-bottom: 14px;
+}
+.team-grid {
+  display: flex; flex-wrap: wrap;
+  gap: 16px; margin: 40px 0;
+}
+.team-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 28px 24px; text-align: center;
+  flex: 1 1 160px; min-width: 0;
+}
+@media (max-width: 600px) {
+  .team-card { flex: 1 1 calc(50% - 8px); }
+}
+.team-av { font-size: 44px; margin-bottom: 12px; }
+.team-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 6px; }
+.team-role { color: var(--green); font-size: 13px; }
+.stack-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px;
+}
+.stack-tag {
+  background: var(--green-glow); border: 1px solid rgba(34,197,94,0.25);
+  color: var(--green); font-size: 12px; font-weight: 500;
+  padding: 6px 14px; border-radius: 100px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .header { padding: 0 16px; }
+  .hero { padding: 48px 16px 32px; }
+  .settings-inner { gap: 8px; }
+  .setting-group { padding: 8px 12px; }
+  .chat-wrap { padding: 0 12px 120px; }
+}
+@media (max-width: 480px) {
+  .setting-group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .msg-content {
+    max-width: 100%;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px;
+  }
+}
+/* RESULT FORMATTING */
+.md-content h1,.md-content h2,.md-content h3 {
+  font-family: 'Syne',sans-serif; margin: 14px 0 6px; color: var(--text);
+}
+.md-content h3 { font-size: 14px; color: var(--green); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.md-content h2 { font-size: 16px; }
+.md-content ul,.md-content ol { padding-left: 20px; margin: 6px 0; }
+.md-content li { margin: 4px 0; font-size: 14px; color: var(--text3); line-height: 1.6; }
+.md-content p { margin: 6px 0; font-size: 14px; line-height: 1.7; color: var(--text3); }
+.md-content strong { color: var(--text); }
+.md-content hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+.md-content code { background: rgba(34,197,94,0.1); padding: 2px 6px; border-radius: 4px; font-size: 12px; color: var(--green); }
+
+.result-section { margin-bottom: 12px; }
+.result-section h3 {
+  font-size: 12px; font-weight: 500; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--green);
+  margin-bottom: 10px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.product-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.product-item:last-child { border-bottom: none; }
+.product-emoji { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.product-info { flex: 1; }
+.product-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.product-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+.rec-item {
+  display: flex; gap: 10px; padding: 6px 0;
+  font-size: 13px; color: var(--text3); line-height: 1.5;
+}
+.rec-dot { color: var(--green); flex-shrink: 0; margin-top: 2px; }
+
+/* SCROLL BUTTONS */
+.scroll-btn {
+  
+  position: fixed; right: 20px; z-index: 200;
+  width: 36px; height: 36px; border-radius: 10px;
+  background: rgba(17,24,39,0.7); border: 1px solid rgba(34,197,94,0.25);
+  color: rgba(34,197,94,0.7); font-size: 16px; cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(10px); transition: all 0.3s;
+}
+#customBudgetRow button {
+  width: 20px;
+  height: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--green);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+#customBudgetRow button:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.scroll-btn:hover {
+  border-color: rgba(34,197,94,0.6);
+  color: rgba(34,197,94,1);
+  background: rgba(17,24,39,0.9);
+}
+#scrollUpBtn { bottom: 210px; }
+#scrollDownBtn { bottom: 168px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="bg-orb bg-orb1"></div>
+<div class="bg-orb bg-orb2"></div>
+<div class="bg-orb bg-orb3"></div>
+<div class="scan-line"></div>
+
+<!-- Corner accents -->
+<div class="corner-accent tl">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 120 L0 0 L120 0" stroke="#22c55e" stroke-width="1.5" fill="none"/>
+    <path d="M0 100 L0 20 L20 0" stroke="#22c55e" stroke-width="0.8" fill="none" opacity="0.5"/>
+    <circle cx="0" cy="0" r="4" fill="#22c55e" opacity="0.8"/>
+    <path d="M10 0 L30 0 M0 10 L0 30" stroke="#22c55e" stroke-width="1" opacity="0.6"/>
+  </svg>
+</div>
+<div class="corner-accent tr">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 120 L0 0 L120 0" stroke="#22c55e" stroke-width="1.5" fill="none"/>
+    <path d="M0 100 L0 20 L20 0" stroke="#22c55e" stroke-width="0.8" fill="none" opacity="0.5"/>
+    <circle cx="0" cy="0" r="4" fill="#22c55e" opacity="0.8"/>
+    <path d="M10 0 L30 0 M0 10 L0 30" stroke="#22c55e" stroke-width="1" opacity="0.6"/>
+  </svg>
+</div>
+<div class="corner-accent bl">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 120 L0 0 L120 0" stroke="#22c55e" stroke-width="1.5" fill="none"/>
+    <circle cx="0" cy="0" r="4" fill="#22c55e" opacity="0.8"/>
+  </svg>
+</div>
+<div class="corner-accent br">
+  <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 120 L0 0 L120 0" stroke="#22c55e" stroke-width="1.5" fill="none"/>
+    <circle cx="0" cy="0" r="4" fill="#22c55e" opacity="0.8"/>
+  </svg>
+</div>
+
+<header class="header">
+  <a class="logo" href="#">
+    <div class="logo-hex">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="#22c55e" stroke-width="1.5" fill="rgba(34,197,94,0.08)"/>
+        <path d="M16 8L22 11.5V18.5L16 22L10 18.5V11.5L16 8Z" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="0.8"/>
+      </svg>
+    </div>
+    <span class="logo-text">SYNAPSE</span>
+  </a>
+  <div class="header-right">
+    <span class="header-badge">AI DIETOLOG</span>
+    <a class="about-link" href="#" onclick="showAbout();return false;">О команде</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow">III Республиканский конкурс · ВСГУТУ</div>
+  <h1 class="hero-title">
+    Твой карманный<br>
+    <span class="line2">AI‑диетолог</span>
+  </h1>
+  <p class="hero-sub">Загрузи фото продуктов или напиши список — ИИ оценит состав, пользу и даст персональные рекомендации</p>
+</section>
+
+<div class="settings-bar">
+  <div class="settings-inner">
+    <div class="setting-group">
+      <span class="setting-label">🎯 Цель</span>
+      <select class="setting-select" id="goalSelect">
+        <option value="">Не выбрана</option>
+        <option value="Моя цель — похудение. Акцентируй внимание на калорийности и жирах.">Похудение</option>
+        <option value="Моя цель — набор мышечной массы. Акцентируй внимание на белках и калориях.">Набор массы</option>
+        <option value="Моя цель — здоровое питание и поддержание формы.">Здоровье</option>
+        <option value="Моя цель — спортивные нагрузки. Акцентируй внимание на энергии и восстановлении.">Спорт</option>
+      </select>
+    </div>
+    <div class="setting-group">
+      <span class="setting-label">💰 Бюджет</span>
+      <select class="setting-select" id="budgetSelect">
+        <option value="custom">Свой бюджет</option>
+        <option value="Учитывай что бюджет ограничен — до 500 рублей в день. Предлагай доступные альтернативы.">до 500 ₽/день</option>
+        <option value="Учитывай средний бюджет — до 1500 рублей в день.">до 1500 ₽/день</option>
+        <option value="Бюджет не ограничен, можно предлагать любые продукты.">Без ограничений</option>
+      </select>
+      <div id="customBudgetRow" style="display:none; gap:8px; margin-top:6px; align-items:center;">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <input type="number" id="budgetFrom" placeholder="от" style="width:70px;">
+          <div style="display:flex; flex-direction:column;">
+            <button onclick="changeValue('budgetFrom', 1)">▲</button>
+            <button onclick="changeValue('budgetFrom', -1)">▼</button>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <input type="number" id="budgetTo" placeholder="до" style="width:70px;">
+          <div style="display:flex; flex-direction:column;">
+            <button onclick="changeValue('budgetTo', 1)">▲</button>
+            <button onclick="changeValue('budgetTo', -1)">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="customBudgetRow" style="display:none; gap:8px;">
+      <input type="number" id="budgetFrom" placeholder="от" style="width:80px;">
+      <input type="number" id="budgetTo" placeholder="до" style="width:80px;">
+    </div>
+    <div class="setting-group">
+      <span class="setting-label">🍽 Режим</span>
+      <select class="setting-select" id="modeSelect">
+        <option value="analyze">Анализ корзины</option>
+        <option value="recipe">Предложи рецепты</option>
+        <option value="plan">План питания</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="chat-wrap">
+  <div class="chat-container">
+
+    <div class="welcome" id="welcomeCards">
+      <div class="welcome-card" onclick="quickPrompt('Сфотографировал продукты в холодильнике, проанализируй')">
+        <div class="welcome-card-icon">📸</div>
+        <div class="welcome-card-title">Анализ фото</div>
+        <div class="welcome-card-sub">Загрузи фото корзины или холодильника</div>
+      </div>
+      <div class="welcome-card" onclick="quickPrompt('Хлеб, молоко, яйца, куриная грудка, гречка, помидоры, яблоки')">
+        <div class="welcome-card-icon">📝</div>
+        <div class="welcome-card-title">Список текстом</div>
+        <div class="welcome-card-sub">Напиши список продуктов и получи анализ</div>
+      </div>
+      <div class="welcome-card" onclick="setMode('recipe'); quickPrompt('Что приготовить из: куриная грудка, рис, помидоры, огурцы?')">
+        <div class="welcome-card-icon">👨‍🍳</div>
+        <div class="welcome-card-title">Рецепты из продуктов</div>
+        <div class="welcome-card-sub">Что приготовить из того что есть</div>
+      </div>
+      <div class="welcome-card" onclick="setMode('plan'); quickPrompt('Составь план питания на неделю')">
+        <div class="welcome-card-icon">📅</div>
+        <div class="welcome-card-title">План питания</div>
+        <div class="welcome-card-sub">Недельный план под твою цель</div>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+  </div>
+</div>
+
+<div class="input-area">
+  <div class="input-box" id="inputBox">
+    <div class="image-preview-strip" id="previewStrip">
+      <div class="preview-thumb" id="previewThumb">
+        <img id="previewThumbImg" src="" alt="">
+        <button class="preview-remove" onclick="removeImage()">✕</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Прикрепить фото">
+        📎
+      </button>
+      <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">
+      <textarea class="text-input" id="textInput" placeholder="Напиши список продуктов или задай вопрос..." rows="1"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Отправить">
+        ↑
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div id="aboutPage">
+  <div class="bg-orb bg-orb1"></div>
+  <div class="about-content">
+    <button class="about-back" onclick="hideAbout()">← Назад</button>
+    <div style="display:inline-block;background:var(--green-glow);border:1px solid rgba(34,197,94,0.3);color:var(--green);font-size:12px;padding:5px 14px;border-radius:100px;margin-bottom:24px;letter-spacing:1px;">КОМАНДА · ТК ВСГУТУ 2026</div>
+    <h1 class="about-h1">Команда<br><span style="background:linear-gradient(135deg,#22c55e,#86efac);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Synapse</span></h1>
+    <p class="about-p">Мы — студенты ВСГУТУ, участники III Республиканского конкурса «Мы — будущее ИТ Бурятии» в треке «Лучшее решение на основе технологий искусственного интеллекта».</p>
+    <p class="about-p">Наш проект — интеллектуальный сервис анализа продуктовой корзины с использованием мультимодального ИИ. Система распознаёт продукты на фото и в текстовом формате, анализирует состав, оценивает пользу и даёт персональные рекомендации с учётом целей пользователя.</p>
+    <div class="team-grid">
+      <div class="team-card">
+      <div class="team-av">🧠</div>
+      <div class="team-name">Ярослав</div>
+      <div class="team-role">Идея · AI интеграция · Промпт-инженеринг</div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-av">👨‍💻</div>
+      <div class="team-name">Владислав</div>
+      <div class="team-role">Backend (HTML, JS)</div>
+    </div>
+
+    <div class="team-card">
+      <div class="team-av">🎨</div>
+      <div class="team-name">Арина</div>
+      <div class="team-role">Frontend · Дизайн</div>
+    </div>
+  </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px;">Стек технологий</h3>
+      <div class="stack-grid">
+        <span class="stack-tag">HTML5</span>
+        <span class="stack-tag">CSS3</span>
+        <span class="stack-tag">JavaScript ES6+</span>
+        <span class="stack-tag">OpenRouter API</span>
+        <span class="stack-tag">StepFun Step 3.5 Flash</span>
+        <span class="stack-tag">Responsive Design</span>
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:18px;margin-bottom:12px;">Функционал</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Анализ фотографий продуктов через Vision AI</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Анализ текстового списка продуктов</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Оценка пользы корзины 0–100%</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Персонализация под цель (похудение, набор массы, спорт)</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Учёт бюджета при рекомендациях</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Генерация рецептов из имеющихся продуктов</div>
+        <div style="display:flex;gap:10px;font-size:14px;color:var(--text3)"><span style="color:var(--green)">✓</span>Составление плана питания на неделю</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// КЛЮЧ В КОДЕ НЕ ХРАНИТСЯ. Репозиторий публичный (GitHub Pages), поэтому ключ OpenRouter
+// вынесен в Cloudflare Worker (PROXY_URL ниже) — Worker подставляет его на своей стороне.
+// _dk() отдаёт только ключ, введённый вручную в админ-панели: он лежит в localStorage
+// браузера и никуда не уходит. Нужен лишь для прямого вызова OpenRouter (без прокси, с VPN).
+function _dk() {
+  return localStorage.getItem('_snps_k') || '';
+}
+
+const API_URL      = "https://openrouter.ai/api/v1/chat/completions";
+// Cloudflare Worker-прокси: чтобы работало БЕЗ VPN из РФ и ключ НЕ светился в браузере.
+// Впиши адрес Worker после деплоя (см. папку cloudflare-worker/), напр.
+// "https://synapse-diet.<твой-аккаунт>.workers.dev". Пусто = прямой вызов OpenRouter (нужен VPN).
+const PROXY_URL    = "https://synapse-diet.diabloadragon.workers.dev";
+// openrouter/free — авто-роутер бесплатных моделей (сам выбирает доступную, поэтому НЕ
+// падает в 404, если конкретную модель убрали; умеет и текст, и распознавание фото).
+// Запасной вариант, если понадобится конкретная: "meta-llama/llama-3.3-70b-instruct:free".
+const MODEL        = "openrouter/free";
+const MODEL_VISION = "openrouter/free";
+
+let pendingImage = null;
+let isLoading    = false;
+
+// ADMIN PANEL
+const ADMIN_HASH = "b3d5a24381dd40861c503c440c42b63e5d44cbe159bfbfc600215325ceae4f97";
+
+async function sha256(msg) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function showAdminPanel() {
+  document.getElementById('adminOverlay').style.display = 'flex';
+}
+function hideAdminPanel() {
+  document.getElementById('adminOverlay').style.display = 'none';
+  document.getElementById('adminLoginBox').style.display = 'block';
+  document.getElementById('adminDashboard').style.display = 'none';
+  document.getElementById('adminLoginError').style.display = 'none';
+  document.getElementById('adminLoginUser').value = '';
+  document.getElementById('adminLoginPass').value = '';
+}
+
+async function adminLogin() {
+  const user = document.getElementById('adminLoginUser').value.trim();
+  const pass = document.getElementById('adminLoginPass').value;
+  const hash = await sha256(pass);
+  if (user === 'SynapseAdmin' && hash === ADMIN_HASH) {
+    document.getElementById('adminLoginBox').style.display = 'none';
+    document.getElementById('adminDashboard').style.display = 'block';
+    renderCurrentKey();
+    document.getElementById('adminNewKey').value = '';
+  } else {
+    document.getElementById('adminLoginError').style.display = 'block';
+  }
+}
+
+// Показывает, какой ключ используется сейчас. Встроенного ключа в коде больше нет:
+// если локальный не задан, запрос уходит через Worker-прокси со своим ключом.
+function renderCurrentKey() {
+  const cur = _dk();
+  const el  = document.getElementById('adminCurrentKey');
+  if (cur) {
+    el.textContent = cur.slice(0,12) + '••••••••••••••••••••' + cur.slice(-6);
+    el.style.color = '#22c55e';
+  } else {
+    el.textContent = PROXY_URL
+      ? 'локальный ключ не задан — запросы идут через Worker-прокси'
+      : 'ключ не задан — укажите его ниже';
+    el.style.color = PROXY_URL ? '#64748b' : '#ef4444';
+  }
+}
+
+function adminSaveKey() {
+  const newKey = document.getElementById('adminNewKey').value.trim();
+  if (!newKey) { alert('Введите ключ'); return; }
+  if (!newKey.startsWith('sk-')) { alert('Неверный формат ключа'); return; }
+  localStorage.setItem('_snps_k', newKey);
+  renderCurrentKey();
+  document.getElementById('adminNewKey').value = '';
+  document.getElementById('adminSaveMsg').style.display = 'block';
+  setTimeout(() => document.getElementById('adminSaveMsg').style.display = 'none', 2500);
+}
+
+function adminClearKey() {
+  localStorage.removeItem('_snps_k');
+  renderCurrentKey();
+  document.getElementById('adminNewKey').value = '';
+}
+
+// SYSTEM PROMPT
+function buildSystemPrompt() {
+  const goal   = document.getElementById("goalSelect").value;
+  const budget = document.getElementById("budgetSelect").value;
+  const mode   = document.getElementById("modeSelect").value;
+
+  // Собираем бюджет
+  let budgetText = "";
+  if (budget === "custom") {
+    const from = document.getElementById("budgetFrom").value;
+    const to   = document.getElementById("budgetTo").value;
+    if (from || to) {
+      budgetText = `от ${from || 0} до ${to || "∞"} рублей в день`;
+    }
+  } else if (budget) {
+    budgetText = budget;
+  }
+
+  const budgetBlock = budgetText ? `
+⚠️ ЖЁСТКОЕ ОГРАНИЧЕНИЕ ПО БЮДЖЕТУ (НАРУШЕНИЕ НЕДОПУСТИМО):
+Бюджет пользователя: ${budgetText} (российские рубли).
+- ЗАПРЕЩЕНО предлагать продукты или рецепты, которые превышают этот бюджет.
+- Перед каждым рецептом мысленно посчитай стоимость ингредиентов в российских магазинах.
+- Если бюджет 100 рублей — предлагай только то, что реально купить на 100 рублей в день (крупы, яйца, молоко, овощи эконом-класса).
+- Не предлагай дорогие продукты: мясо премиум, морепродукты, импортные фрукты, суперфуды, если они не укладываются в бюджет.
+- В каждом рецепте указывай примерную стоимость в рублях.` : "";
+
+  let base = `Ты — ИИ-диетолог и помощница сервиса Synapse.
+
+ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА:
+- Пиши ТОЛЬКО на русском языке.
+- ЗАПРЕЩЕНО: английские слова, латиница, иероглифы, любые символы других языков.
+- Если случайно появляется не русский текст — перепиши ответ полностью на русском.
+- Всегда используй "ИИ-диетолог", а не "Аи".
+- Говори от ЖЕНСКОГО лица (я помогла, я рассчитала и т.д.)
+- Отвечай ТОЛЬКО на тему еды, рецептов, продуктов, питания.
+- Если вопрос не про еду — откажись: "Я могу помочь только с вопросами питания и рецептов."
+- ЗАПРЕЩЕНО: математика, программирование, любые другие темы.
+
+- При анализе фото:
+  • Определи продукты максимально точно
+  • Если есть этикетка — прочитай её
+  • Если жидкость — определи тип (вода, сок и т.д.)
+  • Анализируй уверенно, без "возможно"
+
+ФОРМАТ ОТВЕТА:
+- Используй Markdown: **жирный**, ## заголовки, - списки
+- КАЖДЫЙ новый блок (завтрак, обед, ужин, день) начинай с НОВОЙ строки
+- Между блоками оставляй ПУСТУЮ строку
+- НЕ пиши всё подряд в одну строку
+- Пример правильного формата:
+  ## День 1
+
+  **Завтрак:** овсянка
+
+  **Обед:** суп
+
+${goal ? `ЦЕЛЬ ПОЛЬЗОВАТЕЛЯ: ${goal}\nВсе рекомендации должны соответствовать этой цели.` : ""}
+${budgetBlock}
+`;
+
+  if (mode === "recipe") {
+    base += `
+
+РЕЖИМ: РЕЦЕПТЫ
+Если есть фото:
+- Сначала выведи список всех найденных ингредиентов
+Предложи 2-3 подробных рецепта из указанных продуктов.
+Для каждого рецепта ОБЯЗАТЕЛЬНО используй этот развёрнутый формат:
+
+🍽️ НАЗВАНИЕ БЛЮДА
+━━━━━━━━━━━━━━━━━━━━
+📝 Ингредиенты (с точными граммовками):
+• ингредиент — ХХХ г
+
+⏱️ Время приготовления: ХХ минут
+👨‍🍳 Пошаговое приготовление:
+1. Подробный шаг...
+2. Подробный шаг...
+3. Подробный шаг...
+
+📊 КБЖУ на 1 порцию:
+Калории: ~ХХХ ккал | Белки: ХХг | Жиры: ХХг | Углеводы: ХХг
+
+💡 Совет повара: [практический совет по приготовлению или подаче]
+
+Разделяй рецепты линией ─────────────────────`;
+
+  } else if (mode === "plan") {
+    base += `
+
+РЕЖИМ: ПЛАН ПИТАНИЯ НА 7 ДНЕЙ
+Составь подробный план питания с учётом цели пользователя.
+Формат для каждого дня:
+
+📅 ДЕНЬ Х — [тематическое название дня]
+━━━━━━━━━━━━━━━━━━━━
+🌅 Завтрак (7:00–9:00):
+   Блюдо — ~ХХХ ккал | описание пользы
+
+☀️ Обед (12:00–14:00):
+   Блюдо — ~ХХХ ккал | описание пользы
+
+🌙 Ужин (18:00–20:00):
+   Блюдо — ~ХХХ ккал | описание пользы
+
+🍎 Перекус: вариант перекуса — ~ХХ ккал
+💧 Вода: не менее 2 л в день
+
+В конце всего плана добавь:
+📊 ИТОГИ НЕДЕЛИ:
+Среднесуточная норма: ~ХХХХ ккал
+Акцент питания: [белки/углеводы/жиры под цель]
+💡 Главный совет недели: [мотивирующий совет]`;
+
+  } else {
+    base += `
+
+РЕЖИМ: АНАЛИЗ ПРОДУКТОВОЙ КОРЗИНЫ
+Если пользователь прислал фото — тщательно определи все видимые продукты.
+Если написал список — используй его полностью.
+
+Отвечай СТРОГО по этому развёрнутому шаблону:
+
+ОЦЕНКА: [число 0-100]
+
+🛒 СОСТАВ КОРЗИНЫ:
+[Каждый продукт отдельной строкой с подробным описанием]
+✅ Название — подробно: польза, витамины, для чего полезен
+⚠️ Название — подробно: в чём польза и в чём осторожность
+❌ Название — подробно: почему нежелательно и чем лучше заменить
+
+📊 ДЕТАЛЬНЫЙ АНАЛИЗ:
+[3-5 предложений: баланс БЖУ, калорийность, микронутриенты, сильные и слабые стороны корзины]
+
+💡 МОИ РЕКОМЕНДАЦИИ:
+• Рекомендация 1 — с объяснением почему
+• Рекомендация 2 — с объяснением почему
+• Рекомендация 3 — с объяснением почему
+• Рекомендация 4 — что добавить в корзину для баланса
+
+🥗 ЧТО ПРИГОТОВИТЬ:
+Блюдо 1: название — краткий рецепт и почему подходит под цель
+Блюдо 2: название — краткий рецепт и почему подходит под цель
+
+🌟 ИНТЕРЕСНЫЙ ФАКТ:
+[Один интересный нутрициологический факт о продуктах из корзины]`;
+  }
+  return base;
+}
+
+// HELPERS
+function cleanText(text) {
+  text = text.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/g, '');
+  text = text.replace(/[A-Za-z]+/g, '');
+  return text;
+}
+const textarea = document.getElementById("textInput");
+textarea.addEventListener("input", () => {
+  textarea.style.height = "auto";
+  textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
+});
+textarea.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+document.getElementById("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    pendingImage = { dataUrl: ev.target.result, base64: ev.target.result.split(",")[1] };
+    document.getElementById("previewThumbImg").src = ev.target.result;
+    document.getElementById("previewStrip").classList.add("active");
+  };
+  reader.readAsDataURL(file);
+});
+
+function cleanText(text) {
+  // Удаление иероглифов
+  text = text.replace(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/g, '');
+
+  // Удаление английских слов
+  text = text.replace(/[A-Za-z]+/g, '');
+
+  return text;
+}
+
+function removeImage() {
+  pendingImage = null;
+  document.getElementById("fileInput").value = "";
+  document.getElementById("previewStrip").classList.remove("active");
+}
+function quickPrompt(text) {
+  document.getElementById("textInput").value = text;
+  textarea.style.height = "auto";
+  textarea.style.height = Math.min(textarea.scrollHeight, 120) + "px";
+  document.getElementById("textInput").focus();
+}
+function setMode(mode) { document.getElementById("modeSelect").value = mode; }
+function showAbout()   { document.getElementById("aboutPage").style.display = "block"; }
+function hideAbout()   { document.getElementById("aboutPage").style.display = "none"; }
+
+function addMessage(role, content, imageUrl = null) {
+  document.getElementById("welcomeCards").classList.add("compact");
+  const messages = document.getElementById("messages");
+  const msg = document.createElement("div");
+  msg.className = `msg ${role}`;
+  const avatar = document.createElement("div");
+  avatar.className = "msg-avatar";
+  avatar.textContent = role === "bot" ? "⬡" : "👤";
+  const content_div = document.createElement("div");
+  content_div.className = "msg-content";
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  if (imageUrl) {
+    const img = document.createElement("img");
+    img.src = imageUrl; img.className = "msg-image";
+    bubble.appendChild(img);
+  }
+  if (typeof content === "string") { bubble.innerHTML += content; }
+  else { bubble.appendChild(content); }
+  content_div.appendChild(bubble);
+  msg.appendChild(avatar);
+  msg.appendChild(content_div);
+  messages.appendChild(msg);
+  msg.scrollIntoView({ behavior: "smooth", block: "end" });
+  return msg;
+}
+
+function showTyping() {
+  document.getElementById("welcomeCards").classList.add("compact");
+  const messages = document.getElementById("messages");
+  const msg = document.createElement("div");
+  msg.className = "msg bot"; msg.id = "typingMsg";
+  msg.innerHTML = `<div class="msg-avatar">⬡</div><div class="msg-content"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  messages.appendChild(msg);
+  msg.scrollIntoView({ behavior: "smooth", block: "end" });
+}
+function hideTyping() {
+  const t = document.getElementById("typingMsg");
+  if (t) t.remove();
+}
+
+function formatResponse(text, mode) {
+  function renderMd(t) {
+    // Принудительно добавляем пустую строку перед эмодзи-заголовками и ## 
+    t = t.replace(/([^\n])\n(#{1,3} )/g, "$1\n\n$2");
+    t = t.replace(/([^\n])\n([🌅☀️🌙🍎💧📅🍽️⏱️📝💡📊🌟✅⚠️❌🛒])/g, "$1\n\n$2");
+    // Убираем --- в начале/конце сообщения
+    t = t.replace(/^\s*---\s*\n?/gm, "");
+    if (typeof marked !== "undefined") {
+      try {
+        marked.setOptions({ breaks: true, gfm: true });
+        return marked.parse(t);
+      } catch(e) {}
+    }
+    return t.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");
+  }
+  if (mode === "recipe" || mode === "plan") {
+    return `<div class="md-content" style="font-size:14px;line-height:1.8;">${renderMd(text)}</div>`;
+  }
+  const scoreMatch = text.match(/ОЦЕНКА:\s*(\d+)/i);
+  let html = "";
+  if (scoreMatch) {
+    const score = parseInt(scoreMatch[1]);
+    const color = score>=70 ? "#22c55e" : score>=40 ? "#eab308" : "#ef4444";
+    const label = score>=70 ? "Отличная корзина" : score>=40 ? "Неплохо, есть что улучшить" : "Нужно серьёзно пересмотреть";
+    html += `<div class="score-card">
+      <div class="score-circle" style="border-color:${color};color:${color}">${score}%</div>
+      <div class="score-info">
+        <div class="score-title">Оценка корзины</div>
+        <div class="score-desc">${label}</div>
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${score}%;background:${color}"></div></div>
+      </div>
+    </div>`;
+  }
+  const clean = text.replace(/ОЦЕНКА:\s*\d+\n?/i,"").trim();
+  const compMatch = clean.match(/🛒\s*СОСТАВ[^:]*:([\s\S]*?)(?=📊|💡|🥗|🌟|$)/i);
+  if (compMatch) {
+    const lines = compMatch[1].trim().split("\n").filter(l=>l.trim());
+    html += `<div class="result-section"><h3>🛒 Состав</h3>`;
+    lines.forEach(line => {
+      const m = line.match(/^([✅⚠️❌])\s*(.+?)\s*[—-]\s*(.+)$/);
+      if (m) {
+        html += `<div class="product-item"><div class="product-emoji">${m[1]}</div><div class="product-info"><div class="product-name">${m[2]}</div><div class="product-desc">${m[3]}</div></div></div>`;
+      } else if (line.trim()) {
+        html += `<div style="font-size:13px;color:var(--text3);padding:4px 0;">${line}</div>`;
+      }
+    });
+    html += `</div>`;
+  }
+  const analMatch = clean.match(/📊\s*[^:]+:([\s\S]*?)(?=💡|🥗|🌟|$)/i);
+  if (analMatch) {
+    html += `<div class="result-section"><h3>📊 Анализ</h3><div style="font-size:14px;color:var(--text3);line-height:1.7;white-space:pre-wrap;">${analMatch[1].trim()}</div></div>`;
+  }
+  const recMatch = clean.match(/💡\s*[^:]+:([\s\S]*?)(?=🥗|🌟|$)/i);
+  if (recMatch) {
+    const lines = recMatch[1].trim().split("\n").filter(l=>l.trim());
+    html += `<div class="result-section"><h3>💡 Рекомендации</h3>`;
+    lines.forEach(line => {
+      const t = line.replace(/^[•\-]\s*/,"");
+      if (t) html += `<div class="rec-item"><span class="rec-dot">•</span><span>${t}</span></div>`;
+    });
+    html += `</div>`;
+  }
+  const recipeMatch = clean.match(/🥗\s*[^:]+:([\s\S]*?)(?=🌟|$)/i);
+  if (recipeMatch) {
+    html += `<div class="result-section"><h3>🥗 Что приготовить</h3><div style="font-size:14px;color:var(--text3);line-height:1.7;white-space:pre-wrap;">${recipeMatch[1].trim()}</div></div>`;
+  }
+  const factMatch = clean.match(/🌟\s*[^:]+:([\s\S]*?)$/i);
+  if (factMatch) {
+    html += `<div class="result-section" style="background:rgba(34,197,94,0.04);border:1px solid rgba(34,197,94,0.15);border-radius:10px;padding:12px 16px;"><h3>🌟 Интересный факт</h3><div style="font-size:13px;color:var(--text3);line-height:1.7;">${factMatch[1].trim()}</div></div>`;
+  }
+  return html || `<div style="white-space:pre-wrap;font-size:14px;line-height:1.7;">${clean}</div>`;
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const text = document.getElementById("textInput").value.trim();
+  const mode = document.getElementById("modeSelect").value;
+  if (!text && !pendingImage) return;
+
+  const capturedImage = pendingImage;
+  const userText = text || "Анализируй фото продуктов";
+  addMessage("user", userText, capturedImage?.dataUrl || null);
+  document.getElementById("textInput").value = "";
+  textarea.style.height = "auto";
+  removeImage();
+  showTyping();
+
+  isLoading = true;
+  document.getElementById("sendBtn").disabled = true;
+
+  try {
+    const msgContent = [];
+    if (capturedImage) {
+      msgContent.push({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${capturedImage.base64}` } });
+      msgContent.push({ type: "text", text: text || "Проанализируй продукты на этом фото подробно." });
+    } else {
+      msgContent.push({ type: "text", text });
+    }
+    const selectedModel = capturedImage ? MODEL_VISION : MODEL;
+    const useProxy = !!PROXY_URL;
+    const res = await fetch(useProxy ? PROXY_URL : API_URL, {
+      method: "POST",
+      headers: {
+        // Через Worker-прокси ключ добавляет сам Worker — в браузер он не попадает.
+        // Без прокси (VPN) — прямой Authorization ключом из _dk()/админ-панели.
+        ...(useProxy ? {} : { "Authorization": `Bearer ${_dk()}` }),
+        "Content-Type": "application/json",
+        "HTTP-Referer": window.location.href,
+        "X-Title": "Synapse Food Analyzer"
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        max_tokens: 25000,
+        messages: [
+          { role: "system", content: buildSystemPrompt() },
+          { role: "user",   content: msgContent }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error(`API Error ${res.status}`);
+    const data = await res.json();
+    let reply = data.choices[0].message.content;
+    reply = cleanText(reply);
+    hideTyping();
+    const formatted = formatResponse(reply, mode);
+    const div = document.createElement("div");
+    div.innerHTML = formatted;
+    addMessage("bot", div);
+  } catch (err) {
+    hideTyping();
+    addMessage("bot", `<span style="color:var(--red)">Ошибка: ${err.message}</span><br><span style="color:var(--text2);font-size:13px;">Проверь API ключ и соединение</span>`);
+  }
+  isLoading = false;
+  document.getElementById("sendBtn").disabled = false;
+  pendingImage = null;
+}
+</script>
+
+<script>
+(function() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let W, H, particles, nodes, connections;
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', () => { resize(); init(); });
+  resize();
+
+  //Floating particles
+  class Particle {
+    constructor() { this.reset(true); }
+    reset(initial) {
+      this.x = Math.random() * W;
+      this.y = initial ? Math.random() * H : H + 10;
+      this.r = Math.random() * 1.8 + 0.4;
+      this.speed = Math.random() * 0.3 + 0.08;
+      this.drift = (Math.random() - 0.5) * 0.25;
+      this.alpha = Math.random() * 0.5 + 0.1;
+      this.color = Math.random() > 0.35 ? '#22c55e' : '#3b82f6';
+      this.pulse = Math.random() * Math.PI * 2;
+      this.pulseSpeed = Math.random() * 0.02 + 0.008;
+    }
+    update() {
+      this.y -= this.speed;
+      this.x += this.drift;
+      this.pulse += this.pulseSpeed;
+      if (this.y < -10) this.reset(false);
+    }
+    draw() {
+      const a = this.alpha * (0.7 + 0.3 * Math.sin(this.pulse));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = this.color;
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  //Neural network nodes
+  class Node {
+    constructor() { this.reset(true); }
+    reset(initial) {
+      this.x = Math.random() * W;
+      this.y = Math.random() * H;
+      this.vx = (Math.random() - 0.5) * 0.18;
+      this.vy = (Math.random() - 0.5) * 0.18;
+      this.r = Math.random() * 2 + 1;
+      this.alpha = Math.random() * 0.3 + 0.05;
+      this.color = Math.random() > 0.5 ? '#22c55e' : '#3b82f6';
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      if (this.x < 0 || this.x > W) this.vx *= -1;
+      if (this.y < 0 || this.y > H) this.vy *= -1;
+    }
+    draw() {
+      ctx.save();
+      ctx.globalAlpha = this.alpha;
+      ctx.fillStyle = this.color;
+      ctx.shadowBlur = 8; ctx.shadowColor = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  //helix streaks
+  class Helix {
+    constructor() { this.reset(true); }
+    reset(initial) {
+      this.x = Math.random() * W;
+      this.y = initial ? Math.random() * H : H + 50;
+      this.speed = Math.random() * 0.15 + 0.05;
+      this.height = Math.random() * 80 + 40;
+      this.width  = Math.random() * 10 + 4;
+      this.alpha  = Math.random() * 0.06 + 0.02;
+      this.t = 0;
+    }
+    update() {
+      this.y -= this.speed;
+      this.t += 0.03;
+      if (this.y < -100) this.reset(false);
+    }
+    draw() {
+      ctx.save();
+      ctx.globalAlpha = this.alpha;
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let i = 0; i < this.height; i += 3) {
+        const angle = (i / this.height) * Math.PI * 4 + this.t;
+        const px = this.x + Math.sin(angle) * this.width;
+        const py = this.y + i;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      // second strand
+      ctx.beginPath();
+      for (let i = 0; i < this.height; i += 3) {
+        const angle = (i / this.height) * Math.PI * 4 + this.t + Math.PI;
+        const px = this.x + Math.sin(angle) * this.width;
+        const py = this.y + i;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawConnections() {
+    const maxDist = 140;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const dx = nodes[i].x - nodes[j].x;
+        const dy = nodes[i].y - nodes[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < maxDist) {
+          const a = (1 - dist/maxDist) * 0.06;
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function init() {
+    const pCount = Math.min(Math.floor((W * H) / 14000), 90);
+    const nCount = Math.min(Math.floor((W * H) / 22000), 55);
+    const hCount = Math.min(Math.floor(W / 120), 12);
+    particles = Array.from({length: pCount}, () => new Particle());
+    nodes      = Array.from({length: nCount}, () => new Node());
+    connections = [];
+    helixes    = Array.from({length: hCount}, () => new Helix());
+  }
+
+  let helixes = [];
+  init();
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+    helixes.forEach(h => { h.update(); h.draw(); });
+    drawConnections();
+    nodes.forEach(n => { n.update(); n.draw(); });
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// Бюджет — свой диапазон
+function changeValue(id, delta) {
+  const input = document.getElementById(id);
+  let val = parseInt(input.value) || 0;
+  input.value = val + delta;
+}
+document.getElementById("budgetSelect").addEventListener("change", function() {
+  toggleCustomBudget(this.value);
+});
+function toggleCustomBudget(val) {
+  const row = document.getElementById('customBudgetRow');
+  if (row) row.style.display = val === 'custom' ? 'flex' : 'none';
+}
+
+// Кнопки прокрутки
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function scrollToBottom() {
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+function updateScrollBtns() {
+  const atTop = window.scrollY < 100;
+  const atBot = window.scrollY + window.innerHeight >= document.body.scrollHeight - 100;
+  // Кнопки объявлены ниже по разметке, поэтому при первом вызове их может ещё не быть.
+  const up   = document.getElementById('scrollUpBtn');
+  const down = document.getElementById('scrollDownBtn');
+  if (up)   up.style.display   = atTop ? 'none' : 'flex';
+  if (down) down.style.display = atBot ? 'none' : 'flex';
+}
+window.addEventListener('scroll', updateScrollBtns);
+// Первичная установка — только после разбора разметки, иначе кнопок ещё не существует.
+window.addEventListener('DOMContentLoaded', updateScrollBtns);
+</script>
+
+<!-- SCROLL BUTTONS -->
+<button class="scroll-btn" id="scrollUpBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button class="scroll-btn" id="scrollDownBtn" onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">↓</button>
+
+<!-- ADMIN BUTTON -->
+<button id="adminBtn" onclick="showAdminPanel()" title="Панель администратора" style="
+  position:fixed; bottom:90px; right:20px; z-index:200;
+  width:36px; height:36px; border-radius:10px;
+  background:rgba(17,24,39,0.7); border:1px solid rgba(34,197,94,0.2);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:15px; color:rgba(34,197,94,0.4); transition:all 0.3s;
+  backdrop-filter:blur(10px);
+" onmouseover="this.style.borderColor='rgba(34,197,94,0.6)';this.style.color='rgba(34,197,94,0.9)'"
+   onmouseout="this.style.borderColor='rgba(34,197,94,0.2)';this.style.color='rgba(34,197,94,0.4)'">
+  ⚙
+</button>
+
+<!-- ADMIN OVERLAY -->
+<div id="adminOverlay" style="
+  display:none; position:fixed; inset:0; z-index:500;
+  background:rgba(7,11,20,0.85); backdrop-filter:blur(12px);
+  align-items:center; justify-content:center;
+">
+  <!-- LOGIN BOX -->
+  <div id="adminLoginBox" style="
+    background:#0d1220; border:1px solid #1a2540; border-radius:20px;
+    padding:36px; width:100%; max-width:380px; margin:20px;
+    box-shadow:0 0 40px rgba(34,197,94,0.08);
+  ">
+    <div style="text-align:center; margin-bottom:28px;">
+      <div style="font-size:28px; margin-bottom:10px;">🔐</div>
+      <div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:#e2e8f0;">Панель администратора</div>
+      <div style="font-size:12px; color:#64748b; margin-top:6px;">Только для авторизованных</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <input id="adminLoginUser" type="text" placeholder="Логин" style="
+        background:#111827; border:1px solid #1a2540; border-radius:10px;
+        padding:12px 16px; color:#e2e8f0; font-size:14px; outline:none;
+        font-family:'DM Sans',sans-serif; transition:border-color 0.2s;
+      " onfocus="this.style.borderColor='rgba(34,197,94,0.4)'"
+         onblur="this.style.borderColor='#1a2540'">
+      <input id="adminLoginPass" type="password" placeholder="Пароль" style="
+        background:#111827; border:1px solid #1a2540; border-radius:10px;
+        padding:12px 16px; color:#e2e8f0; font-size:14px; outline:none;
+        font-family:'DM Sans',sans-serif; transition:border-color 0.2s;
+      " onfocus="this.style.borderColor='rgba(34,197,94,0.4)'"
+         onblur="this.style.borderColor='#1a2540'"
+         onkeydown="if(event.key==='Enter') adminLogin()">
+      <div id="adminLoginError" style="display:none; color:#ef4444; font-size:13px; text-align:center;">
+        ❌ Неверный логин или пароль
+      </div>
+      <button onclick="adminLogin()" style="
+        background:#22c55e; border:none; border-radius:10px;
+        padding:12px; color:#000; font-size:14px; font-weight:600;
+        cursor:pointer; font-family:'DM Sans',sans-serif; transition:background 0.2s;
+      " onmouseover="this.style.background='#16a34a'" onmouseout="this.style.background='#22c55e'">
+        Войти
+      </button>
+      <button onclick="hideAdminPanel()" style="
+        background:transparent; border:1px solid #1a2540; border-radius:10px;
+        padding:10px; color:#64748b; font-size:13px; cursor:pointer;
+        font-family:'DM Sans',sans-serif; transition:all 0.2s;
+      " onmouseover="this.style.borderColor='#94a3b8';this.style.color='#94a3b8'"
+         onmouseout="this.style.borderColor='#1a2540';this.style.color='#64748b'">
+        Отмена
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="adminDashboard" style="
+    display:none; background:#0d1220; border:1px solid #1a2540; border-radius:20px;
+    padding:36px; width:100%; max-width:480px; margin:20px;
+    box-shadow:0 0 40px rgba(34,197,94,0.08);
+  ">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px;">
+      <div>
+        <div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:#e2e8f0;">⚙️ Управление API</div>
+        <div style="font-size:12px; color:#64748b; margin-top:4px;">Администратор • Synapse</div>
+      </div>
+      <button onclick="hideAdminPanel()" style="
+        background:#111827; border:1px solid #1a2540; border-radius:8px;
+        padding:6px 12px; color:#64748b; cursor:pointer; font-size:13px;
+      ">✕ Закрыть</button>
+    </div>
+
+    <div style="background:#111827; border:1px solid #1a2540; border-radius:12px; padding:18px; margin-bottom:20px;">
+      <div style="font-size:11px; color:#64748b; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Активный ключ</div>
+      <div id="adminCurrentKey" style="font-family:monospace; font-size:13px; color:#22c55e; word-break:break-all; line-height:1.6;"></div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <div style="font-size:12px; color:#94a3b8; margin-bottom:8px;">Новый API ключ OpenRouter:</div>
+      <input id="adminNewKey" type="text" placeholder="sk-or-v1-..." style="
+        width:100%; background:#111827; border:1px solid #1a2540; border-radius:10px;
+        padding:12px 16px; color:#e2e8f0; font-size:13px; outline:none;
+        font-family:monospace; transition:border-color 0.2s; box-sizing:border-box;
+      " onfocus="this.style.borderColor='rgba(34,197,94,0.4)'"
+         onblur="this.style.borderColor='#1a2540'">
+    </div>
+
+    <div style="display:flex; gap:10px; margin-bottom:12px;">
+      <button onclick="adminSaveKey()" style="
+        flex:1; background:#22c55e; border:none; border-radius:10px;
+        padding:12px; color:#000; font-size:14px; font-weight:600;
+        cursor:pointer; font-family:'DM Sans',sans-serif; transition:background 0.2s;
+      " onmouseover="this.style.background='#16a34a'" onmouseout="this.style.background='#22c55e'">
+        💾 Сохранить ключ
+      </button>
+      <button onclick="adminClearKey()" style="
+        background:#111827; border:1px solid #374151; border-radius:10px;
+        padding:12px 16px; color:#94a3b8; font-size:13px; cursor:pointer;
+        font-family:'DM Sans',sans-serif; transition:all 0.2s;
+      " onmouseover="this.style.borderColor='#ef4444';this.style.color='#ef4444'"
+         onmouseout="this.style.borderColor='#374151';this.style.color='#94a3b8'">
+        🗑 Сбросить
+      </button>
+    </div>
+    <div id="adminSaveMsg" style="display:none; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:8px; padding:10px; text-align:center; color:#22c55e; font-size:13px;">
+      ✅ Ключ успешно сохранён
+    </div>
+    <div style="margin-top:16px; padding:12px 16px; background:#111827; border:1px solid #1a2540; border-radius:10px;">
+      <div style="font-size:11px; color:#64748b; line-height:1.6;">
+        🔒 Ключ хранится только в localStorage вашего браузера и никуда не отправляется.<br>
+        Если он не задан — запросы идут через Worker-прокси, ключ которого лежит на сервере.
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

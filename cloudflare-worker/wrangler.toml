@@ -1,0 +1,6 @@
+name = "synapse-diet"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Ключ OpenRouter НЕ пишем сюда. Задаётся секретом:
+#   wrangler secret put OPENROUTER_KEY
